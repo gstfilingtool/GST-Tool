@@ -5,9 +5,14 @@
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
 **File:** `index.html` in the GitHub repo (2256 lines)
-**SHA-256:** `4bd8d2634fdd7ddad883091a17bdfcc6510420782253069409dd19f12951469e`
+**SHA-256:** `9ad65fa9ef61c5cc9e0d47572af77f78b8ea931a7dffc0d7264580f3ea83e7e4`
 
-## Latest update: GSTR-1 screen uses the app look (28 December 2026)
+## Latest update: tracker for the open client only; "Recon Desk" name removed (28 December 2026)
+- Overview Compliance Tracker shows only the open client (`trackerHtml`).
+- The name GST Recon Desk is removed from the GSTR-1 page; SGST chart colour fixed.
+- **Tested:** headless Chromium with made-up clients and the demo data. **Not tested:** real data, the owner's browser.
+
+## Earlier update: GSTR-1 screen uses the app look (28 December 2026)
 - The GSTR-1 frame now takes the app's theme, font, cards and buttons (`grSkin`, `grRestyle`, `grFit`). Its own title and Theme button are hidden, the frame has no border or inner scrollbar, and its messages use the app toast. The code inside `gr1src` is unchanged.
 - **Tested:** headless Chromium with its demo data: import, totals and reconcile screens; themes Aether, Enterprise Light, Cyber HUD. **Not tested:** real files, the dashboard tab, the other themes, phones, the owner's browser.
 
