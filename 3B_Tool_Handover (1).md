@@ -4,10 +4,15 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2,159 lines)
-**SHA-256:** `e8bb8a32e7c5c879e2933f7fef1b0ee0f93d58867fd0d955d09d6670a4e9765a`
+**File:** `index.html` in the GitHub repo (2,160 lines)
+**SHA-256:** `21f42ae087a968b1b89fcf6309a83dd0e71dba41ed7d73b57ec11f54f2d725ae`
 
-## Latest update: Save to database button (28 December 2026)
+## Latest update: e-invoice applicability per client (28 December 2026)
+- Client record field `einv` (false = not applicable; missing = applicable). Asked when adding a client; changed in Client settings.
+- When false, `openGr1` sets `window.GR_EINV=false` and the GSTR-1 screen (inside `gr1src`) drops e-invoice upload and reconciliation; Sales Register and HSN checks stay, with their own Excel report (`reportBooks`). Stored e-invoice data is kept.
+- **Tested:** headless Chromium with made-up data. **Not tested:** real files, the Excel report contents (library blocked in the test).
+
+## Earlier update: Save to database button (28 December 2026)
 - Header button **Save to database** (`sbSaveNow`) uploads anything only in this browser; the header label shows whether clients and months are all in the database (`sbStatus`).
 - Reason: the owner's data was not uploaded by the one-time screen (database had no rows).
 - **Tested:** headless Chromium with a stand-in database. **Not tested:** upload of the owner's real data.
