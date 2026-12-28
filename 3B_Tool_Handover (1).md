@@ -4,10 +4,15 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2,143 lines)
-**SHA-256:** `af029bf1c860592793753f15fdd1f2201844c727c762dcf977b6e6dacd1ef097`
+**File:** `index.html` in the GitHub repo (2,159 lines)
+**SHA-256:** `e8bb8a32e7c5c879e2933f7fef1b0ee0f93d58867fd0d955d09d6670a4e9765a`
 
-## Latest update: Request access and admin approval (28 December 2026)
+## Latest update: Save to database button (28 December 2026)
+- Header button **Save to database** (`sbSaveNow`) uploads anything only in this browser; the header label shows whether clients and months are all in the database (`sbStatus`).
+- Reason: the owner's data was not uploaded by the one-time screen (database had no rows).
+- **Tested:** headless Chromium with a stand-in database. **Not tested:** upload of the owner's real data.
+
+## Earlier update: Request access and admin approval (28 December 2026)
 - Sign-in screen has **Request access** (`sbRequest`, Supabase signup). Admin has a **Users** button (`sbUsers`) to approve, reject or remove.
 - Needs `supabase_approval.sql` run once (`is_app_admin`, `access_requests`, `set_access`, `app_rejected`), sign-ups **on** and Confirm email **off**.
 - **Never run the old line** `insert into public.app_users select id from auth.users` again: with sign-ups on it approves every requester.
