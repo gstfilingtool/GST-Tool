@@ -1801,7 +1801,7 @@ function renderAbout(){let o='',rows=[],list=[],tag='';
  const tx=t=>esc(t),flushT=()=>{if(!rows.length)return;const[hd,...bd]=rows,c=r=>r.split('|').slice(1,-1).map(v=>v.trim());o+=`<table class="help"><thead><tr>${c(hd).map(v=>`<th>${tx(v)}</th>`).join('')}</tr></thead><tbody>${bd.map(r=>`<tr>${c(r).map(v=>`<td>${tx(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;rows=[]},flushL=()=>{if(list.length)o+=`<${tag}>${list.map(v=>`<li>${tx(v)}</li>`).join('')}</${tag}>`;list=[]};
  ABOUT.split('\n').forEach(l=>{if(l[0]==='|'){flushL();rows.push(l);return}flushT();const m=/^(- |\d+\. )(.*)/.exec(l);if(m){const t=m[1]==='- '?'ul':'ol';if(t!==tag)flushL();tag=t;list.push(m[2]);return}flushL();if(/^## /.test(l))o+=`<h2 style="margin:24px 0 8px">${tx(l.slice(3))}</h2>`});
  flushT();flushL();
- $('about').innerHTML='<button class="btn p" id="dlh">Download user guide</button>'+o;
+ $('about').innerHTML='<button class="btn p" id="dlh">Download user guide</button>'+o+'<div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px">Developed by Navaneeth A K</div>';
  $('dlh').onclick=()=>save('GSTR3B_tool_user_guide.md',new TextEncoder().encode(ABOUT))}
 // ---- exports ----
 const csvQ=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
