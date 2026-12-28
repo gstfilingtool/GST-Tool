@@ -558,10 +558,12 @@ function ctlG1(list){
  sales.forEach(r=>{const h=String(r.hsn||'').replace(/\D/g,'');if(!h)ctlAdd(list,'Medium','GSTR-1 · HSN','Missing HSN',r.inv||'—','HSN is blank on a sales line.','Verify the goods/services classification and applicable HSN reporting requirement.');else if(![4,6,8].includes(h.length))ctlAdd(list,'Medium','GSTR-1 · HSN','HSN format review',r.inv||'—','HSN code has '+h.length+' digits.','Verify the code against the current HSN master and reporting rules.')});
  hsn.forEach(r=>{const h=String(r.hsn||r.code||'').replace(/\D/g,'');if(!h||![4,6,8].includes(h.length))ctlAdd(list,'Medium','GSTR-1 · HSN','HSN summary code review',h||'—','HSN summary code is blank or has an unexpected length.','Validate the HSN summary against the current master.')});
  if(ein.length&&sales.length){
-  const key=r=>[String(r.gstin||'').toUpperCase(),String(r.inv||'').toUpperCase().replace(/[^A-Z0-9]/g,'')].join('|'),a=new Set(sales.map(key)),b=new Set(ein.map(key));
+  const key=r=>[String(r.gstin||'').toUpperCase(),String(r.inv||'').toUpperCase().replace(/[^A-Z0-9]/g,'')].join('|'),a=new Map(sales.map(r=>[key(r),r])),b=new Map(ein.map(r=>[key(r),r]));
   ein.forEach(r=>{if(!a.has(key(r)))ctlAdd(list,'High','GSTR-1 · E-invoice','E-invoice missing in sales register',r.inv||'—','Invoice appears in e-invoice data but not in the saved sales register.','Verify the invoice and include or explain it in the sales register.')});
   sales.forEach(r=>{if(!b.has(key(r)))ctlAdd(list,'Medium','GSTR-1 · E-invoice','Sales invoice not matched to e-invoice',r.inv||'—','Sales invoice has no matching e-invoice record in the uploaded data.','Check e-invoice applicability, exemptions, IRN and reporting period.')});
+  for(const [k,r] of a){const e=b.get(k);if(!e)continue;for(const f of ['taxable','igst','cgst','sgst']){const d=ctlNum(r[f])-ctlNum(e[f]);if(Math.abs(d)>1)ctlAdd(list,'High','GSTR-1 · Reconciliation','Sales / e-invoice value mismatch',r.inv||'—',f.toUpperCase()+' difference: ₹'+d.toFixed(2)+'.','Reconcile source invoice, tax head and reported value; correct the source and rerun reconciliation.')}}
  }
+ sales.forEach(r=>{const rate=ctlNum(r.rate);if(rate&&!([0,0.1,0.25,1,1.5,3,5,7.5,12,18,28].some(x=>Math.abs(x-rate)<0.02)))ctlAdd(list,'Medium','GSTR-1 · Tax rate','Unusual GST rate',r.inv||'—','Reported rate '+rate+'% is outside the common rate set used by this control.','Verify the applicable notification, product/service classification and effective date; special rates may exist.')});
  if(o.errs&&o.errs.length)o.errs.forEach(e=>ctlAdd(list,/Missing|mismatch|not found/i.test(e.type||'')?'High':'Medium','GSTR-1 · Reconciliation',e.type||'Reconciliation exception',e.inv||'—',(e.field||'')+' · portal: '+(e.e??'—')+' · books: '+(e.r??'—'),'Resolve in source records and refresh the reconciliation.'));
  if(!sales.length)ctlAdd(list,'Info','GSTR-1','Sales register not uploaded','Current client','No sales register rows are saved in the GSTR-1 workspace.','Upload the period sales register before relying on GSTR-1 controls.');
 }
@@ -580,6 +582,8 @@ function ctl3B(list,months){
    if(catg==='rcm'||/reverse charge/i.test(String(x.rcm||x.reverseCharge||'')))ctlAdd(list,'Medium','GSTR-3B · RCM','RCM transaction identified',ref,'Reverse-charge item requires liability, tax-head and payment verification.','Verify taxable value, nature of supply, rate, IGST/CGST/SGST split and cash payment; check ITC eligibility separately.');
    if(x.gstin&&typeof gstinErr==='function'){const er=gstinErr(x.gstin);if(er)ctlAdd(list,'High','GSTR-3B · Supplier','Invalid supplier GSTIN',ref,er,'Verify supplier GSTIN and registration status before taking ITC.')}
   });
+  const rcmRows=rows.filter(r=>{try{return typeof cat==='function'&&cat(r)==='rcm'}catch(e){return false}});
+  if(rcmRows.length){const cash=s.cash||{},rcmCash=ctlNum(cash.rcm);ctlAdd(list,'Medium','GSTR-3B · RCM','RCM payment verification',label,rcmRows.length+' reverse-charge row(s) identified; recorded RCM cash figure is ₹'+rcmCash.toFixed(2)+'.','Agree RCM liability to the return, cash ledger and challan/payment evidence; confirm ITC is claimed only when eligible.')}
   if(m.sum&&m.sum.cash&&m.sum.net){
    const heads=['igst','cgst','sgst','cess'];heads.forEach(h=>{if(ctlNum(m.sum.cash[h])<0)ctlAdd(list,'High','GSTR-3B · Liability','Negative cash liability',label+' · '+h.toUpperCase(),'Saved cash liability is negative.','Recheck set-off, opening balances and liability workings.')});
   }
