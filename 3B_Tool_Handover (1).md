@@ -4,10 +4,20 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2194 lines)
-**SHA-256:** `1d5df5e8135722b63a5f865f9ee0f8f026484dc32e3881c6048541eee514a88f`
+**File:** `index.html` in the GitHub repo (2209 lines)
+**SHA-256:** `31da29e37b3cfbd28db2077c8aef1515bfe9ee50b675f9a8422a28a0dd93952d`
 
-## Latest update: menu in filing order (28 December 2026)
+## Latest update: filed 3B on Import data, required before workings (28 December 2026)
+- Import data card **G** uploads filed GSTR-3B PDFs for any month (`ff3b`, `f3bSync`). Upload card removed from GSTR-9; the difference table shows there only when there is data.
+- `exportWk` refuses unless the previous month's filed PDF is stored (`f3bNeed`). No override, so a client's first ever return is blocked.
+- **Tested:** headless Chromium, the block and release with a made-up stored record. **Not tested:** a real PDF or real workings.
+
+## Earlier update: portal files page, client in top bar (28 December 2026)
+- Saved portal files is a page (view `v9`, `sbFiles`) with a table and Download buttons. Fixed: the menu button also ran `go(NaN)`, which blanked the page.
+- Top bar `topc` always shows the client and year (mirrors `cchip`); click goes to Overview.
+- **Tested:** headless Chromium with stand-in storage. **Not tested:** real bucket, download.
+
+## Earlier update: menu in filing order (28 December 2026)
 - Sidebar: Overview; 1. GSTR-1; 2. GSTR-3B (Import, Reconciliation, Dashboard summary); Records; Year end; Data & tools (now with Saved portal files).
 - Running a reconciliation opens Reconciliation first, with **Next: Dashboard summary**. `/` focuses client search. Look unchanged.
 - Help guide text not updated for the new order.
