@@ -4,10 +4,22 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2302 lines)
-**SHA-256:** `13b7e4916c94342ab2a9d9d1adaecf99b55daa64008daf0a2709e948da7b4f96`
+**File:** `index.html` (2304 lines)
+**SHA-256:** `47e195e2325d9525c91248635560c121b9af35d57ab96d4fbf123bf0b71e88e7`
 
-## Latest update: Users window redesigned (28 December 2026)
+## Latest update: GSTR-1 JSON, HSN Excel, template instructions (28 December 2026)
+**Not pushed to GitHub yet.** Replace `index.html` in the repo with the updated file.
+- Both demo buttons removed from the GSTR-1 screen (`demo()` code is still there, unused).
+- Sales Register card: GSTIN, return period, **Generate GSTR-1 JSON** (`g1Build`, `g1Export`, inside `gr1src`). Tables: b2b, b2cl, b2cs, cdnr, cdnur, exp, nil, doc_issue. HSN is not in this file. The older **Download HSN JSON** on the dashboard is unchanged.
+- HSN card: **Download HSN Excel** (`hsnExcel`), needs only the HSN Summary.
+- New optional sales columns (`AL.x*`): Place of Supply, Document Type, Supply Type, Rate, Reverse Charge, Shipping Bill No and Date, Port Code.
+- All three import templates have an **Instructions** sheet (`tplHelp`).
+- Rules assumed: B2C large is unregistered inter-state above Rs 1 lakh; unregistered notes are classified by their own value.
+- Not generated: advances, amendments, e-commerce operator tables.
+- A register synced from the 3B screen may not carry the new columns.
+- **Tested:** script syntax; JSON logic with a few sample rows in Node. **Not tested:** the screen or downloads in a browser, the GST offline tool or portal, real data.
+
+## Earlier update: Users window redesigned (28 December 2026)
 - Avatar, role badge and buttons per user, in the app theme (CSS block **Users window**). Behaviour unchanged.
 - **Tested:** headless Chromium with stand-in users, dark and light. **Not tested:** real database.
 
