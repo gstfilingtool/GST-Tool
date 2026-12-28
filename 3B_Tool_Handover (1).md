@@ -1,13 +1,21 @@
 # GSTR-3B Filing Tool: handover note (latest: 28 December 2026)
 
-## Start here (paste into the new chat, with 3B_tool_V3.html and this note)
+## Start here (paste into the new chat, with index.html and this note)
 
-> Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, stage 1 of shared server storage (V3), and the GST portal reversal and reclaim statement check. Folder stage 2 is pending. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
+> Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. The Supabase connection is pending. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `3B_tool_V3.html` (2,060 lines)
-**SHA-256:** `2b980a102f4f3ce4608be31ee3f8ae720e3bcb894c2b59c2955b4fa0debf474a`
+**File:** `index.html` in the GitHub repo (1,996 lines)
+**SHA-256:** `76c701bde20a4cd6aae2264bf06531e07446d53b9509fc8af08ced0db841fda4`
 
-## Latest update: speed of scrolling, selection and page loading (28 December 2026)
+## Latest update: shared folder removed, moving to Supabase (28 December 2026)
+- Removed the startup folder screen, **Server backup** button, folder check before downloads, and the guide section on the shared folder. The stage 1 and stage 2 folder notes below are history; do not build stage 2.
+- Download backup, Restore backup and the local folder auto-backup are unchanged.
+- **Supabase (not connected yet):** project URL `https://rlmipiswgvvdzztwpckg.supabase.co`; publishable key `sb_publishable_q4JixZYIOKYpMF07Vdd_Zg_L_cCzr32`. Never put the secret key in the file or repo.
+- **Owner's decision:** every listed user sees all clients. Email and password login; sign-ups to be turned off.
+- **Next:** database tables with row level security, login screen, saving to Supabase, import of existing browser data.
+- **Tested:** the page opens in headless Chromium with no folder screen. Online libraries were blocked there, so imports and exports were **not** tested.
+
+## Earlier update: speed of scrolling, selection and page loading (28 December 2026)
 - **Workings read once per session:** `memoWk` caches `monthFromWk` and `cumRows` results by file content and column mapping (memory only). The real readers are `readMonthWk` and `readCumRows`. The first open after starting the tool still reads every file.
 - **200 rows a page** on Detailed reconciliation and Cumulative 2B (`PG`, `pageOf`, `pager`), with Previous, Next and Show all. Search, filters, totals and exports still use all rows. The browser's Ctrl+F only finds rows on the page shown.
 - **Remark selection:** the chosen value shows before saving starts (30 ms delay).
