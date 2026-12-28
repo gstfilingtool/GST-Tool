@@ -321,6 +321,9 @@ main{padding:24px 28px 48px}.hero{border-bottom:1px solid var(--bd);padding-bott
 @media (max-width:1600px){#top{gap:8px;overflow-x:auto}#top .brand small{display:none}#top form{flex:1 1 140px;min-width:140px}#top .btn,#top .pill{padding-left:10px;padding-right:10px}}
 
 /* Guided GST workspace layout */
+/* Filing workflow order: purchase data, sales support, reconciliation, workings */
+#v1 .grid>.flowhead:nth-child(4){order:1}#v1 .grid>.card:nth-child(5){order:2}#v1 .grid>.card:nth-child(6){order:3}#v1 .grid>.flowhead:nth-child(7){order:4}#v1 .grid>.card:nth-child(8){order:5}#v1 .grid>.flowhead:nth-child(1){order:6}#v1 .grid>.card:nth-child(2){order:7}#v1 .grid>.card:nth-child(3){order:8}#v1 .grid>.flowhead:nth-child(9){order:9}#v1 .grid>.card:nth-child(10){order:10}#v1 .grid>.card:nth-child(11){order:11}
+
 .flowhead{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:14px 2px 2px;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:color-mix(in srgb,var(--ac) 6%,var(--card))}.flowhead h2{margin:0 0 3px;font-size:16px}.flowhead p{margin:0;color:var(--mu);font-size:12.5px}.stepno{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:var(--ac);color:#fff;font-weight:800}.grid>.card{min-width:0}.grid>.card h2{line-height:1.35}.grid>.card .btn{margin:6px 6px 4px 0}.grid>.card .f{margin-top:10px}.qt{grid-template-columns:repeat(2,minmax(0,1fr))}.qt .btn{min-height:46px;white-space:normal}
 @media(max-width:760px){.flowhead{grid-column:1/-1}.qt{grid-template-columns:1fr}}
 </style>
@@ -923,7 +926,7 @@ async function renderHome(){
  <div class="card s6"><div class="hd"><h2>${esc(S.fy)} Summary</h2></div><div class="stats">${stats}</div></div>
  ${trackerHtml(cl,allM).replace('card side','card s6')}</div>`;
  drawTrend();drawBars();
- $('home').querySelectorAll('[data-q]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=b.dataset.q;if(q==='hnew')go(1);else ACT[q]()});
+ $('home').querySelectorAll('[data-q]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=b.dataset.q;if(q==='hnew'||q==='g3')go(1);else if(q==='g1')go(7);else if(q==='g9')go(5);else ACT[q]()});
  wireHome(cl,ms);updateFlags();navSync(S.view||0)}
 // ---- overview charts ----
 const MET={net:['Net ITC',s=>tot(s.net)],out:['Output tax',s=>tot(s.sales)],cash:['Cash paid',s=>tot(s.cash)+(s.cash.rcm||0)],led:['Ledger debits',s=>tot(s.led)]};
