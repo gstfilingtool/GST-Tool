@@ -241,6 +241,25 @@ th{font-weight:500;letter-spacing:.04em}
 .g9i{width:112px!important;min-width:112px!important;text-align:right}code{font-size:12px}
 .help th{position:static}.help td,.help th{white-space:normal;vertical-align:top}.help td:first-child{font-weight:600;min-width:90px}#about li{margin:5px 0}
 
+/* ===== Users window ===== */
+#gate .card:has(.usr){max-width:660px;padding:26px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:calc(var(--r) + 8px);box-shadow:0 0 60px color-mix(in srgb,var(--ac) 22%,transparent),0 24px 60px rgba(0,0,0,.35)}
+#gate:has(.usr){background:var(--bg)}
+.usr header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--bd)}
+.usr h2{margin:0;font-size:22px}.usr header p{margin:2px 0 0;font-size:13px;color:var(--mu)}
+.usr h3{display:flex;align-items:center;gap:8px;margin:20px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu)}
+.usr h3 span{letter-spacing:0;font-size:11px;padding:0 8px;border-radius:20px;background:color-mix(in srgb,var(--tx) 9%,transparent);color:var(--tx)}
+.usr ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.usr li{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 14px;border:1px solid var(--bd);border-radius:calc(var(--r) + 4px);background:color-mix(in srgb,var(--tx) 3%,transparent)}
+.usr li:hover{border-color:color-mix(in srgb,var(--ac) 55%,var(--bd))}
+.ui{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.ui.boss{background:linear-gradient(135deg,#f59e0b,#d97706)}.ui.off{background:var(--bd);color:var(--mu)}
+.un{flex:1;min-width:180px}.un b{font-size:15px}.un small{display:block;color:var(--mu);font-size:13px;overflow-wrap:anywhere}
+.ub{display:inline-block;margin-left:4px;font-size:11px;font-weight:600;padding:1px 8px;border-radius:20px;color:var(--mu);border:1px solid var(--bd);vertical-align:1px}
+.ub.boss,.ub.wait{color:#d97706;border-color:#f59e0b66;background:#f59e0b1a}.ub.adm{color:var(--link);border-color:color-mix(in srgb,var(--link) 45%,transparent);background:color-mix(in srgb,var(--link) 12%,transparent)}
+.ua{display:flex;gap:8px;flex-wrap:wrap}.ua:empty{display:none}.usr .btn{margin:0;padding:7px 12px;font-size:13px}
+.usr .btn.no{color:#e5484d;border-color:#e5484d55;background:transparent}.usr .btn.no:hover{background:#e5484d1f}
+.usr .ue{margin:0;padding:14px;text-align:center;font-size:13px;color:var(--mu);border:1px dashed var(--bd);border-radius:calc(var(--r) + 4px)}
+
 /* ===== Settings screen ===== */
 tr.audel td{color:#e5484d;font-weight:600}
 :root[data-pal="6"]{--bg:#0f0f17;--card:#181824;--side:#12121c;--tx:#ecebf5;--mu:#9493a8;--bd:#2c2b3e;--ac:#8b5cf6;--ac2:#a855f7;--link:#a78bfa;--onac:#fff;--hero:linear-gradient(120deg,#4c1d95,#8b5cf6,#d946ef);color-scheme:dark}
@@ -2183,9 +2202,12 @@ async function sbAdminButton(){let list;try{list=await sbRpc('access_requests')}
  let b=$('sba');if(!b){b=document.createElement('button');b.id='sba';b.className='btn';b.type='button';b.style.whiteSpace='nowrap';$('sbu').parentNode.insertBefore(b,$('sbu'))}
  const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers()}
 async function sbUsers(){let list,boss;try{boss=await sbRpc('is_app_admin')===true;list=await sbRpc('access_requests')}catch(e){toast(e.message);return}
- const row=u=>`<p><b>${esc(u.name||'(no name)')}</b><br>${esc(u.email)}<br>${u.is_admin?'<i>Main admin</i>':u.is_approver?'<i>Admin: can accept requests</i><br>':''}${u.is_admin?'':u.status==='approved'?(boss?`${u.is_approver===undefined?'':`<button class="btn" data-u="${esc(u.user_id)}" data-ap="${u.is_approver?0:1}">${u.is_approver?'Remove admin':'Make admin'}</button> `}<button class="btn" data-u="${esc(u.user_id)}" data-a="0">Remove access</button>`:''):u.status==='rejected'&&!boss?'':`<button class="btn p" data-u="${esc(u.user_id)}" data-a="1">Approve</button> ${u.status==='pending'?`<button class="btn" data-u="${esc(u.user_id)}" data-a="0">Reject</button>`:''}`}</p>`;
- const part=(t,k,none)=>{const l=list.filter(u=>u.status===k);return l.length||none?`<h3>${t}</h3>`+(l.map(row).join('')||`<p>${none}</p>`):''};
- sbGate(`<h2>Users</h2>${part('Waiting for approval','pending','No new requests.')}${part('Approved','approved')}${part('Rejected or removed','rejected')}<p><button class="btn" id="sbx">Close</button></p>`);
+ const ab=(u,cls,attr,label)=>`<button type="button" class="btn${cls}" data-u="${esc(u.user_id)}" ${attr}>${label}</button>`;
+ const acts=u=>u.is_admin?'':u.status==='approved'?(boss?(u.is_approver===undefined?'':ab(u,'',`data-ap="${u.is_approver?0:1}"`,u.is_approver?'Remove admin':'Make admin'))+ab(u,' no','data-a="0"','Remove access'):''):u.status==='rejected'&&!boss?'':ab(u,' p','data-a="1"','Approve')+(u.status==='pending'?ab(u,' no','data-a="0"','Reject'):'');
+ const tag=u=>u.is_admin?['boss','Main admin']:u.is_approver?['adm','Admin']:u.status==='pending'?['wait','Waiting']:u.status==='rejected'?['off','No access']:['','User'];
+ const row=u=>{const[c,t]=tag(u);return`<li><span class="ui ${c}" aria-hidden="true">${esc((u.name||u.email).trim().charAt(0).toUpperCase())}</span><div class="un"><b>${esc(u.name||'Name not set')}</b> <span class="ub ${c}">${t}</span><small>${esc(u.email)}</small></div><div class="ua">${acts(u)}</div></li>`};
+ const part=(t,k,none)=>{const l=list.filter(u=>u.status===k).sort((a,b)=>!!b.is_admin-!!a.is_admin||!!b.is_approver-!!a.is_approver);return l.length||none?`<h3>${t}<span>${l.length}</span></h3>${l.length?`<ul>${l.map(row).join('')}</ul>`:`<p class="ue">${none}</p>`}`:''};
+ sbGate(`<div class="usr"><header><div><h2>Users</h2><p>Who can see and edit the shared data</p></div><button type="button" class="btn" id="sbx">Close</button></header>${part('Waiting for approval','pending','No new requests.')}${part('Approved','approved')}${part('Rejected or removed','rejected')}</div>`);
  $('sbx').onclick=()=>{sbUngate();sbAdminButton()};
  $('gate').querySelectorAll('[data-u]').forEach(b=>b.onclick=async()=>{const u=list.find(x=>x.user_id===b.dataset.u),ok=b.dataset.a==='1';
   if(b.dataset.ap){const on=b.dataset.ap==='1';if(!confirm(on?'Make '+u.email+' an admin? They can approve or reject new requests.':'Remove admin rights from '+u.email+'? They keep their access.'))return;

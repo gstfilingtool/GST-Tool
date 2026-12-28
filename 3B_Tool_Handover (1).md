@@ -4,10 +4,14 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2280 lines)
-**SHA-256:** `657c684480a17eeb51f37646291c2eb3152d32cacb2e376577bdb10f8ac5574a`
+**File:** `index.html` in the GitHub repo (2302 lines)
+**SHA-256:** `13b7e4916c94342ab2a9d9d1adaecf99b55daa64008daf0a2709e948da7b4f96`
 
-## Latest update: user name is fixed (28 December 2026)
+## Latest update: Users window redesigned (28 December 2026)
+- Avatar, role badge and buttons per user, in the app theme (CSS block **Users window**). Behaviour unchanged.
+- **Tested:** headless Chromium with stand-in users, dark and light. **Not tested:** real database.
+
+## Earlier update: user name is fixed (28 December 2026)
 - **Change my name** is removed. Run `supabase_lock_name.sql` once: a trigger on `auth.users` keeps the first name; the owner can still correct it from the SQL Editor. Accounts with no name are asked once.
 - **Tested:** the trigger in a local Postgres (PGlite); the page in headless Chromium. **Not tested:** the real Supabase project.
 
