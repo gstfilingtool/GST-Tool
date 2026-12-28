@@ -2,12 +2,25 @@
 
 ## Start here (paste into the new chat, with index.html and this note)
 
-> Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. The Supabase connection is pending. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
+> Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (1,996 lines)
-**SHA-256:** `76c701bde20a4cd6aae2264bf06531e07446d53b9509fc8af08ced0db841fda4`
+**File:** `index.html` in the GitHub repo (2,118 lines)
+**SHA-256:** `baf18ae33f68ee0faa58907240a00de19d17a4e16cc23fe44602f079c419d2d0`
 
-## Latest update: shared folder removed, moving to Supabase (28 December 2026)
+## Latest update: Delete client (28 December 2026)
+- Settings > Delete data > **Delete client** (`deleteClient`). Refuses if any month is locked; downloads a safety backup; removes months, per-client `meta` keys and the client record, locally and in the shared database. Audit log kept.
+- **Tested:** headless Chromium with a stand-in database. **Not tested:** the real database or real data.
+
+## Earlier update: Supabase sign-in and shared database (28 December 2026)
+- **Code:** block "Supabase: sign-in and shared storage" at the end of the script (`SB`, `sbEnter`, `sbSave`, `sbPull`, `sbUpload`). `DB.put` and `DB.del` are wrapped; IndexedDB is now a working copy.
+- **Database (created by the owner, 2 approved users):** `public.records(store,key,value,rev,updated_at,updated_by)`, `public.app_users`, `is_app_user()`, row level security. `value` holds the record as a JSON string; workbooks are base64 inside it. The `gst-files` bucket is unused.
+- **Not shared:** unsaved session, settings, GSTR-1 screen and sales register (`localStorage` `gstRecon.*`), folder handles.
+- **Conflicts:** a save checks `rev`; if another user saved first it is refused and the page reloads. Audit log entries are merged. Data is refreshed only on page load.
+- **Old browser data:** offered as **Upload to shared database** after sign-in. A client whose GSTIN is already shared is left out.
+- **Tested:** headless Chromium with a stand-in for Supabase: sign-in, wrong password, upload, second computer, workbook bytes, conflict, delete, new client. **Not tested:** the real Supabase project, the script against real security rules, real data, large workbooks, restore backup.
+- **Next:** share the sales register and GSTR-1 work.
+
+## Earlier update: shared folder removed, moving to Supabase (28 December 2026)
 - Removed the startup folder screen, **Server backup** button, folder check before downloads, and the guide section on the shared folder. The stage 1 and stage 2 folder notes below are history; do not build stage 2.
 - Download backup, Restore backup and the local folder auto-backup are unchanged.
 - **Supabase (not connected yet):** project URL `https://rlmipiswgvvdzztwpckg.supabase.co`; publishable key `sb_publishable_q4JixZYIOKYpMF07Vdd_Zg_L_cCzr32`. Never put the secret key in the file or repo.
