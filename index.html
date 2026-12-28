@@ -355,7 +355,7 @@ const $=id=>document.getElementById(id);
 const REM=["Matched","Invoice not accounted in books","Ineligible ITC","ITC blocked u/s 17(5)","RCM / not applicable","Accounted in earlier / later period","Amount difference - check","Amount difference - rounding off","Date difference","Invoice number mismatch","GSTIN mismatch","Invoice not filed by supplier","Supplier filed in different period","Credit note not accounted","Others"];
 const TYPES=["Books & Portal","Amount Mismatch","Date Mismatch","Probable Match","Only in Books","Only in Portal"];
 const FONTS={'':['Instrument Sans (default)',''],system:['System','system-ui,"Segoe UI",Arial,sans-serif'],serif:['Serif','Georgia,"Times New Roman",serif'],mono:['Monospace','"JetBrains Mono",Consolas,monospace']};
-const DEF={pal:'0',strict:true,indian:true,dec:true,round:false};
+const DEF={as:60,pal:'0',strict:true,indian:true,dec:true,round:false};
 const S={P:[],B:[],meta:{},rows:[],f:null,cfg:(()=>{try{return{...DEF,...JSON.parse(localStorage.getItem('gr_cfg')||'{}')}}catch(e){return{...DEF}}})()};
 applyCfg();
 const val=c=>{if(c==null)return'';if(c instanceof Date)return c;if(typeof c==='object'){if('result'in c)return val(c.result);if(c.richText)return c.richText.map(t=>t.text).join('');if(c.text!=null)return val(c.text)}return c};
@@ -1047,11 +1047,13 @@ async function renderSettings(){
  <div class="sec"><h3>Features</h3>${sw('strict','Strict GSTIN validation','Checks length, format, state code and check character')}${sw('indian','Indian numbering','Shows ₹1,00,000 instead of ₹100,000')}${sw('dec','Show paise','Two decimal places')}${sw('round','Round to nearest rupee','Display and reports only. Workings figures are not changed')}${sw('still','Turn off animations','Calmer screen')}
   <div class="opt"><span><b>Number preview</b><small>${fmN(1234567.891,true)}</small></span></div></div>
  <div class="sec"><h3>Data &amp; backup</h3><label class="opt"><span><b>Auto-save to a folder</b><small>Writes a backup and the workings to your disk after every save. Data is always saved in this browser too.</small></span><input type="checkbox" class="swt" id="sauto"${S.dir?' checked':''}></label>
+  <label class="rng"><span>Auto-save to database every (seconds, 0 = off)</span><input type="number" id="sasec" min="0" max="3600" step="5" value="${c.as??60}"></label><div class="hint">Minimum 10 seconds. Sends saved clients and months that are not in the database yet.</div>
   <h4>Backup &amp; restore</h4><div class="btns"><button class="btn" id="sbk">Download backup</button><button class="btn" id="srs">Restore from file</button><button class="btn" id="sdir">📁 ${S.dir?'Change':'Choose'} folder</button>${S.dir?'<button class="btn" id="srf">Restore from folder</button>':''}</div><div class="hint" id="dirst">${dirText()}</div>
   <h4>Delete data</h4>${cur?`<div class="hint" style="margin:0 0 8px">Client: <b>${esc(cur.name)}</b> · Year: <b>${S.fy}</b></div><select id="dmm">${all.map(m=>`<option value="${esc(m.key)}">${m.mon} (${m.status||tagOf(m)})${m.locked?' 🔒':''}</option>`).join('')||'<option value="">No saved months</option>'}</select><div class="btns"><button class="btn danger" data-del="month">Delete month…</button><button class="btn danger" data-del="year">Delete year ${S.fy}…</button><button class="btn danger" data-del="client">Delete client…</button></div><div class="hint">Deletion is confirmed in 3 steps.</div>`:'<div class="hint">Select a client on the Overview first.</div>'}</div>
  </div>
  <div class="sec"><h3>Audit log</h3>${auditHtml(au)}</div>`;
  $('setm').scrollTop=y}
+$('setm').addEventListener('change',e=>{if(e.target.id!=='sasec')return;let n=Math.round(+e.target.value)||0;n=n>0?Math.min(3600,Math.max(10,n)):0;e.target.value=n;S.cfg.as=n;saveCfg();toast(n?'Auto-save to database every '+n+' seconds':'Auto-save to database is off')});
 $('setm').onclick=async e=>{
  if(e.target.id==='setm'||e.target.id==='setx'){closeSettings();return}
  const pal=e.target.closest('.pal[data-pal]');if(pal){S.cfg.pal=pal.dataset.pal;S.cfg.accent='';applyCfg();saveCfg();renderSettings();return}
@@ -2138,6 +2140,15 @@ async function sbSaveNow(){const b=$('sbs');b.disabled=true;
  catch(x){busy(0);sbNote('Not everything was saved: '+(x.message==='Failed to fetch'?'no internet connection.':x.message)+' Press Save to database to continue.')}
  finally{b.disabled=false;sbStatusSoon()}}
 
+// timed upload of anything still only in this browser, without the loading screen
+let sbAutoAt=Date.now(),sbAutoOn=false;
+async function sbAutoSave(){const n=S.cfg.as??60;
+ if(!n||sbAutoOn||SB.stop||!SB.sess||Date.now()-sbAutoAt<n*1000||!$('busy').hidden||($('gate')&&!$('gate').hidden)||sessionStorage.getItem('gr_sb_later'))return;
+ sbAutoOn=true;
+ try{for(const x of(await sbPending()).filter(x=>!x.dup)){const id=sbId(x.st,x.k);await sbInTurn(id,async()=>{const v=await sbLocalGet(x.st,x.k);if(v&&!(id in SB.revs))await sbPush(x.st,x.k,sbEnc(v))})}sbStatusSoon()}
+ catch(e){console.warn('Auto-save failed',e)}
+ finally{sbAutoOn=false;sbAutoAt=Date.now()}}
+setInterval(sbAutoSave,1000);
 function sbOut(){localStorage.removeItem('gr_sb');location.reload()}
 function sbDone(){sbUngate();busy(0);sbOpen();
  let b=$('sbu');if(!b){b=document.createElement('button');b.id='sbu';b.className='btn';b.type='button';b.style.whiteSpace='nowrap';$('bkp').parentNode.insertBefore(b,$('bkp'))}

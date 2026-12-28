@@ -4,10 +4,15 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2167 lines)
-**SHA-256:** `41d7ddd5190b48e141dbe4d3f4bd5726ab71a00eb2246937969e766af3375d6f`
+**File:** `index.html` in the GitHub repo (2178 lines)
+**SHA-256:** `09a6d88e78f4008b68b611e7b5fcaa999d500255de9765d1418d3781942c0d52`
 
-## Latest update: faster loading and percentage bar (28 December 2026)
+## Latest update: timed auto-save to database (28 December 2026)
+- Settings > Data & backup: interval in seconds (`cfg.as`, default 60, 0 = off, minimum 10, per browser). `sbAutoSave` uploads saved records not yet in the database.
+- Skipped while loading, on the sign-in screen, or after **Not now** on the upload screen. Unsaved screen work, the GSTR-1 screen and sales register are still not shared. It does not fetch other users' changes.
+- **Tested:** headless Chromium with a stand-in database. **Not tested:** the real database.
+
+## Earlier update: faster loading and percentage bar (28 December 2026)
 - Five cdnjs libraries and the font no longer block page drawing (`defer`); `libsReady` waits for them before data is shown.
 - `sbPull` downloads 6 records at a time.
 - `busy(on,text,pct)` shows a bar and percentage. Real for data download, upload and multi-file import; otherwise an estimate that stops at 95%. It can pause while a large file is being read.
