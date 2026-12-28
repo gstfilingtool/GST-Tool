@@ -4,10 +4,17 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2209 lines)
-**SHA-256:** `31da29e37b3cfbd28db2077c8aef1515bfe9ee50b675f9a8422a28a0dd93952d`
+**File:** `index.html` in the GitHub repo (2219 lines)
+**SHA-256:** `e3fad258c8826ddad55170708a8638cd2532fa1f01f484341314c87471560c67`
 
-## Latest update: filed 3B on Import data, required before workings (28 December 2026)
+## Latest update: four loopholes (28 December 2026)
+- Portal file saved online only if it shows the client's GSTIN (`sbOwns`).
+- `supabase_locks.sql` (run once): non-admins cannot change, unlock or delete a locked month, or remove audit entries.
+- `sbWipe`: removed users' synced copies are erased when they next open the tool; sign-out offers to erase. Unsynced data and downloaded files stay.
+- Amount mismatch and probable match are now **Held** as temporary reversal until the remark is set to Matched (answers open question 2; approval claims the 2B figure). Saved months keep their old remarks.
+- **Not tested:** the SQL, real files, the real database.
+
+## Earlier update: filed 3B on Import data, required before workings (28 December 2026)
 - Import data card **G** uploads filed GSTR-3B PDFs for any month (`ff3b`, `f3bSync`). Upload card removed from GSTR-9; the difference table shows there only when there is data.
 - `exportWk` refuses unless the previous month's filed PDF is stored (`f3bNeed`). No override, so a client's first ever return is blocked.
 - **Tested:** headless Chromium, the block and release with a made-up stored record. **Not tested:** a real PDF or real workings.
