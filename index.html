@@ -344,7 +344,7 @@ main{padding:24px 28px 48px}.hero{border-bottom:1px solid var(--bd);padding-bott
 <section id="v4" hidden><div id="crs"></div><button class="btn p" style="margin-bottom:12px" onclick="exportTemp()">Download reversals (Excel)</button><div id="ledger"></div></section>
 <section id="v5" hidden><div id="annual"></div></section>
 <section id="v6" hidden><div class="card" id="about" style="max-width:860px"></div></section>
-<section id="v7" hidden><iframe id="gr1" title="GSTR-1 sales and e-invoice reconciliation" style="width:100%;height:calc(100vh - 190px);min-height:520px;border:1px solid var(--bd);border-radius:var(--r)"></iframe></section>
+<section id="v7" hidden><iframe id="gr1" title="GSTR-1 sales and e-invoice reconciliation" style="display:block;width:100%;height:calc(100vh - 190px);min-height:520px;border:0;background:transparent"></iframe></section>
 <section id="v9" hidden></section>
 <section id="v8" hidden></section>
 <div id="res" hidden><div id="t4live"></div>
@@ -1011,7 +1011,7 @@ function applyCfg(){const d=document.documentElement;if(!d||!d.style)return;cons
  const set=(k,v)=>v?d.style.setProperty(k,v):d.style.removeProperty(k),a=/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'';
  set('--ac',a);set('--link',a);set('--ac2',a&&`color-mix(in srgb,${a} 65%,#c026d3)`);set('--onac',a&&'#fff');
  set('--r',c.radius!=null?(+c.radius)+'px':'');set('--glow',(c.glow==null?40:+c.glow)+'%');set('--blur',(c.blur==null?6:+c.blur)+'px');
- if(document.body)document.body.style.fontFamily=FONTS[c.font]?FONTS[c.font][1]:'';d.classList.toggle('still',!!c.still)}
+ if(document.body)document.body.style.fontFamily=FONTS[c.font]?FONTS[c.font][1]:'';d.classList.toggle('still',!!c.still);grRestyle()}
 function saveCfg(){lss('gr_cfg',JSON.stringify(S.cfg));if(typeof indexedDB!=='undefined')DB.put('meta',{k:'settings',v:S.cfg}).catch(()=>{})}
 async function initSettings(){if(typeof indexedDB==='undefined')return;try{const r=await DB.get('meta','settings');if(r&&r.v){const nc={...DEF,...r.v};if(JSON.stringify(nc)!==JSON.stringify(S.cfg)){S.cfg=nc;applyCfg();lss('gr_cfg',JSON.stringify(S.cfg));refresh()}}else saveCfg()}catch(e){}}
 function refresh(){if(S.view===0)renderHome();else if(S.rows.length){if(S.view===2)dash();else if(S.view===3)render()}}
@@ -1256,10 +1256,35 @@ async function mapColumns(){
   $('mpr').onclick=()=>save2(null)};
  show(0)}
 // ---- GSTR-1 reconciliation (the former GST Recon Desk, kept whole in its own frame so names and styles cannot clash) ----
+// The GSTR-1 frame is given this page's theme, so it looks like every other screen.
+function grSkin(){
+ const cs=getComputedStyle(document.documentElement),v=k=>cs.getPropertyValue(k).trim(),pal=document.documentElement.dataset.pal,font=getComputedStyle(document.body).fontFamily;
+ const map={bg:'bg',card:'card',ink:'tx',mut:'mu',line:'bd',acc:'ac',ac2:'ac2','acc-ink':'onac',ok:'ok',r:'r'};
+ let css=':root:root{'+Object.entries(map).map(([a,b])=>'--'+a+':'+v('--'+b)).join(';')+';--bg2:color-mix(in srgb,'+v('--tx')+' 6%,'+v('--card')+');--bad:#e5484d;--c2:'+v('--ac')+';--sh:none;color-scheme:'+(v('color-scheme')||'dark')+';padding:0}';
+ css+=`body{background:transparent;min-height:0;font:14px/1.5 ${font}}
+h1,h2,h3{font-family:inherit;letter-spacing:-.01em}h1.big{font-size:22px;font-weight:700}h3{font-size:17px}.lead{margin:4px 0 16px;max-width:none}
+.wrap{max-width:none;padding:0 0 2px}header{margin-bottom:20px}.brand{display:none}#th{display:none}header>.row{margin-left:auto!important}
+.card{border-radius:var(--r);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent)}
+.st{border-radius:7px;font:500 13px ${font}}.st.on{font-weight:600;background:color-mix(in srgb,var(--ink) 6%,var(--card))}
+.btn,.tabs button{border-radius:7px;font:500 14px ${font};padding:9px 16px;box-shadow:none}
+.btn{border:1px solid color-mix(in srgb,var(--ac2) 70%,#fff 10%);background:linear-gradient(180deg,var(--ac2),color-mix(in srgb,var(--ac2) 45%,#1d1478));color:#fff}
+.btn.ghost{border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 5%,var(--card));color:var(--ink)}
+.btn:hover:not(:disabled){filter:brightness(1.18)}
+.tabs button.on{background:color-mix(in srgb,var(--acc) 22%,var(--card));color:var(--ink);border-color:var(--acc)}
+.drop,.lock,.tw{border-radius:var(--r)}input[type=text],input[type=month],input[type=number],select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;font-family:inherit}
+th{font-size:10.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.big,.kpi .v,.donut b{font-family:inherit;font-weight:700}`;
+ if(pal==='8')css+='.card{backdrop-filter:blur(10px)}';
+ if(pal==='10')css+='.card{background:linear-gradient(#00e5ff,#00e5ff) top left/14px 2px no-repeat,linear-gradient(#00e5ff,#00e5ff) top left/2px 14px no-repeat,linear-gradient(#00e5ff,#00e5ff) bottom right/14px 2px no-repeat,linear-gradient(#00e5ff,#00e5ff) bottom right/2px 14px no-repeat,var(--card)}';
+ return css}
+function grRestyle(){const f=document.getElementById('gr1'),d=f&&f.contentDocument,st=d&&d.getElementById('skin');if(st)st.textContent=grSkin()}
+// The frame grows with its content, so the page has one scrollbar. Messages use this page's toast.
+function grFit(f){const w=f.contentWindow,b=w&&w.document.body;if(!b||!w.ResizeObserver)return;w.toast=m=>toast(m);
+ new w.ResizeObserver(()=>{if(b.offsetHeight)f.style.height=b.offsetHeight+'px'}).observe(b)}
 function openGr1(){
  {const o=grRead();if(!(o&&o.r&&o.r.length)&&(S.SR||[]).length){pushSales()}}
- const f=$('gr1'),theme=S.cfg.pal==='4'?'light':'dark',ne=!!(S.cur&&S.cur.id===S.client&&S.cur.einv===false),id=S.client+'|'+theme+'|'+ne;if(f.dataset.id===id)return;f.dataset.id=id;const loaded=new Promise(res=>{f.onload=()=>res()});
- f.srcdoc=JSON.parse($('gr1src').textContent).replace(/<html/i,'<html data-theme="'+theme+'"').replace('<scr'+'ipt','<scr'+'ipt>window.GR_CLIENT='+JSON.stringify(S.client).replace(/</g,'')+';window.GR_EINV='+!ne+'<\/scr'+'ipt><scr'+'ipt');return loaded}
+ const f=$('gr1'),ne=!!(S.cur&&S.cur.id===S.client&&S.cur.einv===false),id=S.client+'|'+ne;if(f.dataset.id===id){grRestyle();return}f.dataset.id=id;const loaded=new Promise(res=>{f.onload=()=>{grFit(f);res()}});
+ f.srcdoc=JSON.parse($('gr1src').textContent).replace('</head>',()=>'<style id="skin">'+grSkin()+'</style></head>').replace('<scr'+'ipt','<scr'+'ipt>window.GR_CLIENT='+JSON.stringify(S.client).replace(/</g,'')+';window.GR_EINV='+!ne+'<\/scr'+'ipt><scr'+'ipt');return loaded}
 // ---- one sales register for the GSTR-1 screen, 3B and (through saved months) GSTR-9 ----
 const grKey=()=>'gstRecon.v1.'+S.client,grRead=()=>{try{return JSON.parse(lsg(grKey())||'null')}catch(e){return null}};
 const grSig=a=>{const t=JSON.stringify(a);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h};
