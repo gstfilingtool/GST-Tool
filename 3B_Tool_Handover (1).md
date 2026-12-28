@@ -5,12 +5,13 @@
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
 **File:** `index.html` in the GitHub repo (2167 lines)
-**SHA-256:** `5e736bd9fcb96b7e8c45727eb7dfae38551c413015df994ae703cbdb38a48221`
+**SHA-256:** `41d7ddd5190b48e141dbe4d3f4bd5726ab71a00eb2246937969e766af3375d6f`
 
 ## Latest update: faster loading and percentage bar (28 December 2026)
 - Five cdnjs libraries and the font no longer block page drawing (`defer`); `libsReady` waits for them before data is shown.
 - `sbPull` downloads 6 records at a time.
 - `busy(on,text,pct)` shows a bar and percentage. Real for data download, upload and multi-file import; otherwise an estimate that stops at 95%. It can pause while a large file is being read.
+- The opening screen shows only the bar and percentage (no text or spinner).
 - Overlay now sits above the sign-in screen (z-index 85).
 - **Not tested:** real database, real files, the libraries themselves.
 
