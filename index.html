@@ -625,7 +625,7 @@ async function renderControls(){
   ['ctlf','ctla'].forEach(id=>$(id).onchange=draw);$('ctls').oninput=draw;draw();
   $('ctlrefresh').onclick=()=>renderControls();
   $('ctlexport').onclick=()=>{const q=v=>{const x=String(v??'');return /[",\\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};const csv=[['Severity','Area','Control','Reference','Finding','Suggested action'],...issues.map(x=>[x.severity,x.area,x.control,x.reference,x.detail,x.action])].map(r=>r.map(q).join(',')).join('\\r\\n');save('GST_Internal_Control_Exception_Report_'+safeN(S.cur&&S.cur.name||'Client')+'.csv',new TextEncoder().encode(csv))};
-  $('ctlAudit').onclick=()=>go(10);$('ctlSettings').onclick=()=>openSettings();$('ctlBackup').onclick=()=>backupNow();$('ctlHome').onclick=()=>go(0);$('ctlFiles').onclick=()=>go(9);$('ctlPeriods').onclick=()=>go(0);
+  $('ctlAudit').onclick=()=>go(10);$('ctlSettings').onclick=()=>openSettings();$('ctlBackup').onclick=()=>backup();$('ctlHome').onclick=()=>go(0);$('ctlFiles').onclick=()=>go(9);$('ctlPeriods').onclick=()=>go(0);
  }catch(e){box.innerHTML='<div class="card"><h2>Internal Controls</h2><p class="hint">Could not run controls: '+ctlEsc(e.message)+'</p><button class="btn" id="ctlretry">Try again</button></div>';$('ctlretry').onclick=()=>renderControls()}
 }
 
