@@ -4,10 +4,16 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2196 lines)
-**SHA-256:** `630e09bf7888851ff27a47786fa8b86f0f0aea58dfad620170086614b66ae966`
+**File:** `index.html` in the GitHub repo (2194 lines)
+**SHA-256:** `1d5df5e8135722b63a5f865f9ee0f8f026484dc32e3881c6048541eee514a88f`
 
-## Latest update: portal files saved to Supabase storage (28 December 2026)
+## Latest update: menu in filing order (28 December 2026)
+- Sidebar: Overview; 1. GSTR-1; 2. GSTR-3B (Import, Reconciliation, Dashboard summary); Records; Year end; Data & tools (now with Saved portal files).
+- Running a reconciliation opens Reconciliation first, with **Next: Dashboard summary**. `/` focuses client search. Look unchanged.
+- Help guide text not updated for the new order.
+- **Tested:** headless Chromium, menu order and no page errors. **Not tested:** a real reconciliation run.
+
+## Earlier update: portal files saved to Supabase storage (28 December 2026)
 - GSTR-2B, filed GSTR-1, filed 3B PDFs, reversal statement and GSTZen uploads are copied to bucket `gst-files` as `GSTIN/type/file name` (same name replaces). Settings > **Saved portal files** lists and downloads them.
 - Run `supabase_storage.sql` once. The bucket is now in use: do not delete it.
 - Not covered: uploads inside the GSTR-1 screen iframe. Delete client does not remove these files.
