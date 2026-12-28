@@ -549,8 +549,9 @@ function ctlGap(list,rows,area,label){
  const groups={};seq.forEach(x=>(groups[x.prefix]||(groups[x.prefix]=[])).push(x));
  Object.values(groups).forEach(a=>{if(a.length<3)return;a.sort((x,y)=>x.n-y.n);for(let i=1;i<a.length;i++){const gap=a[i].n-a[i-1].n;if(gap>1&&gap<=20)ctlAdd(list,'Low',area,'Invoice sequence gap',a[i-1].raw+' → '+a[i].raw,label+' has a numbering gap of '+(gap-1)+' invoice(s).','Check cancelled invoices, branch series and omitted documents; a gap alone is not proof of a missing supply.')}});
 }
-function ctlG1(list){
- const o=grRead();if(!o){ctlAdd(list,'Info','GSTR-1','Sales data not available','Current client','No saved GSTR-1 reconciliation data was found in this browser for this client.','Open GSTR-1 and upload the sales register and applicable e-invoice data.');return}
+function ctlG1(list,clientId){
+ let o=null;try{o=JSON.parse(lsg('gstRecon.v1.'+clientId)||'null')}catch(e){}
+if(!o){ctlAdd(list,'Info','GSTR-1','Sales data not available','Current client','No saved GSTR-1 reconciliation data was found in this browser for this client.','Open GSTR-1 and upload the sales register and applicable e-invoice data.');return}
  const sales=o.r||[],ein=o.e||[],hsn=o.h||[];
  ctlDup(list,sales,'GSTR-1 · Sales','Sales register');ctlDup(list,ein,'GSTR-1 · E-invoice','E-invoice data');
  ctlCheckTax(list,sales,'GSTR-1 · Sales','Sales register');ctlCheckTax(list,ein,'GSTR-1 · E-invoice','E-invoice data');
@@ -585,16 +586,12 @@ function ctl3B(list,months){
   });
   const rcmRows=rows.filter(r=>{try{return typeof cat==='function'&&cat(r)==='rcm'}catch(e){return false}});
   if(rcmRows.length){const cash=s.cash||{},rcmCash=ctlNum(cash.rcm);ctlAdd(list,'Medium','GSTR-3B · RCM','RCM payment verification',label,rcmRows.length+' reverse-charge row(s) identified; recorded RCM cash figure is ₹'+rcmCash.toFixed(2)+'.','Agree RCM liability to the return, cash ledger and challan/payment evidence; confirm ITC is claimed only when eligible.')}
-  if(m.sum&&m.sum.cash&&m.sum.net){
-   const heads=['igst','cgst','sgst','cess'];heads.forEach(h=>{if(ctlNum(m.sum.cash[h])<0)ctlAdd(list,'High','GSTR-3B · Liability','Negative cash liability',label+' · '+h.toUpperCase(),'Saved cash liability is negative.','Recheck set-off, opening balances and liability workings.')});
-  }
   const s=m.sum||{},sales=s.sales||{};
-  ctlAdd(list,'Info','GSTR-3B · Reversal controls','Rule 37 / 42 / 43 review',label,'Review payment-related reversals, common-credit reversals and capital-goods reversals where relevant.','Agree Rule 37, Rule 42 and Rule 43 calculations to supporting workings and the reversal ledger.');
+  const rev=s.rev||s.reversal||m.snap&&m.snap.man&&m.snap.man.reversal;
+  if(rev&&Object.values(rev).some(v=>Math.abs(ctlNum(v))>0))ctlAdd(list,'Medium','GSTR-3B · Reversal controls','ITC reversal requires review',label,'A saved reversal amount is present.','Verify Rule 37, Rule 42 and Rule 43 workings, supporting documents and return reporting.');
   const reclaim=rows.filter(r=>/reclaim/i.test(String(r.remark||''))||/reclaim/i.test(String((r.p||r.b||{}).itc||'')));
   if(reclaim.length)ctlAdd(list,'Medium','GSTR-3B · ITC reclaim','ITC reclaim identified',label,reclaim.length+' invoice row(s) tagged for reclaim.','Verify the original temporary reversal, fulfilment of the reclaim condition and the period of re-availment; retain the supporting trail.');
-  if(s.led||s.cash){const led=s.led||{},cash=s.cash||{};ctlAdd(list,'Info','GSTR-3B · Cash / credit ledger','Ledger balance review',label,'Credit utilisation: '+JSON.stringify(led)+'; cash payment: '+JSON.stringify(cash)+'.','Agree available credit and cash balances to the portal ledgers and verify utilisation against the filed return.');}
-  if(s.sales)ctlAdd(list,'Info','GSTR-3B · Tax liability','Tax liability review',label,'Saved outward taxable value: ₹'+ctlNum(s.sales.tx).toFixed(2)+'.','Reconcile output tax by IGST, CGST, SGST and cess to the sales register, GSTR-1 and GSTR-3B liability tables.');
-  if(!pr.length&&!b2.length)ctlAdd(list,'Info','GSTR-3B','Purchase data unavailable',label,'Saved month has no purchase-register or 2B invoice rows in its snapshot.','Confirm whether this is a nil-purchase period or the source files were not saved.');
+  if(s.led&&s.net){const led=s.led,net=s.net;['igst','cgst','sgst','cess'].forEach(h=>{if(ctlNum(led[h])>ctlNum(net[h])+1)ctlAdd(list,'Medium','GSTR-3B · Cash / credit ledger','ITC ledger utilisation difference',label+' · '+h.toUpperCase(),'Ledger debit exceeds saved eligible ITC by ₹'+(ctlNum(led[h])-ctlNum(net[h])).toFixed(2)+'.','Reconcile ledger debit, eligible ITC, reversals and utilisation by tax head.');});}
  });
 }
 function ctlOrg(list,months,clients,au){
@@ -609,12 +606,18 @@ async function renderControls(){
  const box=$('controlsHome');if(!box)return;
  box.innerHTML='<div class="card"><h2>Internal Controls</h2><p class="lead">Running client, return and organisation-level checks…</p></div>';
  try{
-  const clients=await DB.all('clients'),all=await DB.all('months'),mine=all.filter(m=>m.client===S.client),au=await getAudit(),issues=[];
-  ctlG1(issues);ctl3B(issues,mine);ctlOrg(issues,mine,clients,auOf(au,S.cur||{}));
+  const clients=(await DB.all('clients')).sort((a,b)=>a.name.localeCompare(b.name)),all=await DB.all('months'),au=await getAudit();
+  const clientPick=lsg('gst_ctl_client')||S.client||'',ctlClient=clients.find(c=>c.id===clientPick)||clients.find(c=>c.id===S.client)||clients[0];
+  if(!ctlClient){box.innerHTML='<div class="card"><h2>Internal Controls</h2><p class="hint">Create a client to begin.</p></div>';return}
+  const clientId=ctlClient.id,mine=all.filter(m=>m.client===clientId),issues=[];
+  ctlG1(issues,clientId);ctl3B(issues,mine);ctlOrg(issues,mine,clients,auOf(au,ctlClient));
+  issues.forEach(x=>{x.clientId=clientId;x.ignoreKey=[clientId,x.area,x.control,x.reference,x.detail].join('¦')});
+  const ignoreStoreKey='ctlIgnored|'+clientId,stored=await DB.get('meta',ignoreStoreKey),ignored=new Set(stored&&stored.v||[]);
   const order={High:0,Medium:1,Low:2,Info:3};issues.sort((a,b)=>order[a.severity]-order[b.severity]);
   const counts=['High','Medium','Low','Info'].map(k=>[k,issues.filter(x=>x.severity===k).length]),critical=counts[0][1]+counts[1][1];
   const cards=counts.map(([k,n])=>'<div class="card"><div class="hint">'+k+' items</div><div class="big">'+n+'</div></div>').join('');
-  box.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 class="big">Internal Controls</h2><p class="lead">Client-level GST checks and organisation controls in one review workspace.</p></div><div class="row"><button class="btn" id="ctlrefresh">Refresh checks</button><button class="btn p" id="ctlexport">Export exception report</button></div></div>
+  box.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 class="big">Internal Controls</h2><p class="lead">Client-wise validation and exception review.</p></div><div class="row"><button class="btn" id="ctlrefresh">Refresh checks</button><button class="btn p" id="ctlexport">Export exception report</button></div></div>
+  <div class="card" style="margin:12px 0"><label class="f">Select client<select id="ctlClientSelect">${clients.map(c=>`<option value="${ctlEsc(c.id)}"${c.id===clientId?' selected':''}>${ctlEsc(c.name)}${c.gstin?' · '+ctlEsc(c.gstin):''}</option>`).join('')}</select></label><p class="hint">Showing controls for <b>${ctlEsc(ctlClient.name)}</b> only · ${mine.length} saved month(s).</p></div>
   <div class="grid g4" style="margin:14px 0">${cards}</div>
   <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><h3>Control overview</h3><p class="hint">${critical?'Items requiring attention: '+critical:'No high or medium exceptions currently detected.'} · ${mine.length} saved month(s) scanned.</p></div><span class="tag ${critical?'bad':'ok'}">${critical?'Review required':'No major exceptions'}</span></div><div class="hint">Automated checks are indicators for review, not a substitute for statutory interpretation or source-document verification. Rule-based checks are labelled for review where applicability depends on facts.</div></div>
   <div class="card" style="margin-bottom:14px"><h3>Return controls</h3><div class="grid g2"><div><b>GSTR-1</b><p class="hint">Sales register, e-invoice, invoice sequence, GSTIN, tax, HSN and reconciliation.</p></div><div><b>GSTR-3B</b><p class="hint">Purchase Register, GSTR-2B, duplicate ITC, eligibility, RCM, reversals, ITC reclaim and liability.</p></div></div></div>
@@ -625,13 +628,18 @@ async function renderControls(){
    <div><b>Backup control</b><p class="hint">Use the existing backup and restore process.</p><button class="btn" id="ctlBackup">Download backup</button></div>
    <div><b>Client segregation</b><p class="hint">${clients.length} client(s) maintained in separate client records.</p><button class="btn" id="ctlHome">Client overview</button></div>
   </div></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><h3>Exception report</h3><span class="hint">${issues.length} control result(s)</span></div><div class="row" style="margin:8px 0"><select id="ctlf"><option value="">All severities</option><option>High</option><option>Medium</option><option>Low</option><option>Info</option></select><select id="ctla"><option value="">All areas</option>${[...new Set(issues.map(x=>x.area))].map(x=>'<option>'+ctlEsc(x)+'</option>').join('')}</select><input id="ctls" placeholder="Search exception or invoice" style="max-width:260px"></div><div class="tw" style="border:0;max-height:560px;overflow:auto"><table><thead><tr><th>Severity</th><th>Area</th><th>Control</th><th>Reference</th><th>Finding</th><th>Suggested action</th></tr></thead><tbody id="ctlrows"></tbody></table></div><p class="hint" id="ctlempty" hidden>No exceptions match these filters.</p></div>`;
-  const draw=()=>{const sev=$('ctlf').value,area=$('ctla').value,q=$('ctls').value.toLowerCase(),a=issues.filter(x=>(!sev||x.severity===sev)&&(!area||x.area===area)&&(!q||[x.control,x.reference,x.detail,x.action].join(' ').toLowerCase().includes(q)));
-   $('ctlrows').innerHTML=a.map(x=>'<tr><td><span class="tag '+(x.severity==='High'?'bad':x.severity==='Medium'?'warn':x.severity==='Low'?'':'ok')+'">'+x.severity+'</span></td><td>'+ctlEsc(x.area)+'</td><td><b>'+ctlEsc(x.control)+'</b></td><td>'+ctlEsc(x.reference)+'</td><td>'+ctlEsc(x.detail)+'</td><td>'+ctlEsc(x.action)+'</td></tr>').join('');
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>Exception report</h3><span class="hint"><span id="ctlVisibleCount"></span> active · ${ignored.size} ignored</span></div><div class="row" style="margin:8px 0"><button class="btn" id="ctlShowIgnored">Show ignored checks (${ignored.size})</button></div><div class="row" style="margin:8px 0"><select id="ctlf"><option value="">All severities</option><option>High</option><option>Medium</option><option>Low</option><option>Info</option></select><select id="ctla"><option value="">All areas</option>${[...new Set(issues.map(x=>x.area))].map(x=>'<option>'+ctlEsc(x)+'</option>').join('')}</select><input id="ctls" placeholder="Search exception or invoice" style="max-width:260px"></div><div class="tw" style="border:0;max-height:560px;overflow:auto"><table><thead><tr><th>Severity</th><th>Area</th><th>Control</th><th>Reference</th><th>Finding</th><th>Suggested action</th><th>Action</th></tr></thead><tbody id="ctlrows"></tbody></table></div><p class="hint" id="ctlempty" hidden>No exceptions match these filters.</p></div>`;
+  let showIgnored=false;
+  const draw=()=>{const sev=$('ctlf').value,area=$('ctla').value,q=$('ctls').value.toLowerCase(),a=issues.filter(x=>ignored.has(x.ignoreKey)===showIgnored&&(!sev||x.severity===sev)&&(!area||x.area===area)&&(!q||[x.control,x.reference,x.detail,x.action].join(' ').toLowerCase().includes(q)));
+   $('ctlrows').innerHTML=a.map(x=>'<tr><td><span class="tag '+(x.severity==='High'?'bad':x.severity==='Medium'?'warn':x.severity==='Low'?'':'ok')+'">'+x.severity+'</span></td><td>'+ctlEsc(x.area)+'</td><td><b>'+ctlEsc(x.control)+'</b></td><td>'+ctlEsc(x.reference)+'</td><td>'+ctlEsc(x.detail)+'</td><td>'+ctlEsc(x.action)+'</td><td><button class="btn" data-ctl-ignore="'+encodeURIComponent(x.ignoreKey)+'">'+(showIgnored?'Restore':'Ignore')+'</button></td></tr>').join('');
+   $('ctlVisibleCount').textContent=issues.filter(x=>!ignored.has(x.ignoreKey)).length;
    $('ctlempty').hidden=!!a.length};
+  $('ctlrows').onclick=async e=>{const b=e.target.closest('[data-ctl-ignore]');if(!b)return;const key=decodeURIComponent(b.dataset.ctlIgnore);if(ignored.has(key))ignored.delete(key);else ignored.add(key);await DB.put('meta',{k:ignoreStoreKey,v:[...ignored]});draw();};
+  $('ctlShowIgnored').onclick=()=>{showIgnored=!showIgnored;$('ctlShowIgnored').textContent=showIgnored?'Show active checks ('+(issues.length-ignored.size)+')':'Show ignored checks ('+ignored.size+')';draw()};
+  $('ctlClientSelect').onchange=e=>{lss('gst_ctl_client',e.target.value);renderControls()};
   ['ctlf','ctla'].forEach(id=>$(id).onchange=draw);$('ctls').oninput=draw;draw();
   $('ctlrefresh').onclick=()=>renderControls();
-  $('ctlexport').onclick=()=>{const q=v=>{const x=String(v??'');return /[",\\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};const csv=[['Severity','Area','Control','Reference','Finding','Suggested action'],...issues.map(x=>[x.severity,x.area,x.control,x.reference,x.detail,x.action])].map(r=>r.map(q).join(',')).join('\\r\\n');save('GST_Internal_Control_Exception_Report_'+safeN(S.cur&&S.cur.name||'Client')+'.csv',new TextEncoder().encode(csv))};
+  $('ctlexport').onclick=()=>{const q=v=>{const x=String(v??'');return /[",\\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};const rows=issues.filter(x=>!ignored.has(x.ignoreKey));const csv=[['Client','Severity','Area','Control','Reference','Finding','Suggested action'],...rows.map(x=>[ctlClient.name,x.severity,x.area,x.control,x.reference,x.detail,x.action])].map(r=>r.map(q).join(',')).join('\\r\\n');save('GST_Internal_Control_Exception_Report_'+safeN(ctlClient.name)+'.csv',new TextEncoder().encode(csv))};
   $('ctlAudit').onclick=()=>go(10);$('ctlSettings').onclick=()=>openSettings();$('ctlBackup').onclick=()=>backup();$('ctlHome').onclick=()=>go(0);$('ctlPeriods').onclick=()=>go(0);
  }catch(e){box.innerHTML='<div class="card"><h2>Internal Controls</h2><p class="hint">Could not run controls: '+ctlEsc(e.message)+'</p><button class="btn" id="ctlretry">Try again</button></div>';$('ctlretry').onclick=()=>renderControls()}
 }
