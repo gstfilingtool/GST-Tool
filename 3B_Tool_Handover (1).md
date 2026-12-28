@@ -4,10 +4,16 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2178 lines)
-**SHA-256:** `09a6d88e78f4008b68b611e7b5fcaa999d500255de9765d1418d3781942c0d52`
+**File:** `index.html` in the GitHub repo (2196 lines)
+**SHA-256:** `630e09bf7888851ff27a47786fa8b86f0f0aea58dfad620170086614b66ae966`
 
-## Latest update: timed auto-save to database (28 December 2026)
+## Latest update: portal files saved to Supabase storage (28 December 2026)
+- GSTR-2B, filed GSTR-1, filed 3B PDFs, reversal statement and GSTZen uploads are copied to bucket `gst-files` as `GSTIN/type/file name` (same name replaces). Settings > **Saved portal files** lists and downloads them.
+- Run `supabase_storage.sql` once. The bucket is now in use: do not delete it.
+- Not covered: uploads inside the GSTR-1 screen iframe. Delete client does not remove these files.
+- **Tested:** headless Chromium with stand-in storage. **Not tested:** the real bucket or policies.
+
+## Earlier update: timed auto-save to database (28 December 2026)
 - Settings > Data & backup: interval in seconds (`cfg.as`, default 60, 0 = off, minimum 10, per browser). `sbAutoSave` uploads saved records not yet in the database.
 - Skipped while loading, on the sign-in screen, or after **Not now** on the upload screen. Unsaved screen work, the GSTR-1 screen and sales register are still not shared. It does not fetch other users' changes.
 - **Tested:** headless Chromium with a stand-in database. **Not tested:** the real database.
