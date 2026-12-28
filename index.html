@@ -286,10 +286,22 @@ main{padding:24px 28px 48px}.hero{border-bottom:1px solid var(--bd);padding-bott
 .ae .seg button{white-space:nowrap;padding:5px 12px}
 @media (max-width:1200px){.sym.ae>.s3,.sym.ae>.s4{grid-column:span 6}.sym.ae>.s6,.sym.ae>.s8{grid-column:span 12}}
 @media (max-width:900px){.sym.ae>.card{grid-column:span 12}#hsf{width:auto;flex:1}}
+
+:root[data-pal="7"]{--bg:#0b0e14;--card:#141924;--side:#0e121a;--tx:#eef2f8;--mu:#8d97ab;--bd:#232b3b;--ac:#4f6ef7;--ac2:#4f6ef7;--link:#7f97ff;--cy:#22d3ee;--onac:#fff;--r:16px;--sh:none;color-scheme:dark}
+:root[data-pal="8"]{--bg:#171233;--card:rgba(255,255,255,.07);--side:rgba(255,255,255,.04);--tx:#f2efff;--mu:#b5aed6;--bd:rgba(255,255,255,.16);--ac:#a855f7;--ac2:#6366f1;--link:#c99bff;--cy:#22d3ee;--onac:#fff;--r:18px;--gatebg:#171233;color-scheme:dark}
+:root[data-pal="8"] body{background:radial-gradient(900px 600px at 15% 0,#4c1d95,transparent),radial-gradient(900px 700px at 100% 100%,#0e5a7a,transparent),#171233;background-attachment:fixed}
+:root[data-pal="8"] .card{backdrop-filter:blur(var(--blur,10px));box-shadow:0 8px 32px rgba(0,0,0,.25)}
+:root[data-pal="8"] :is(.panel,#gate .card,#toasts>*){background:#241d47}
+:root[data-pal="9"]{--bg:#f7f8fa;--card:#fff;--side:#fff;--tx:#111827;--mu:#5b6475;--bd:#e3e7ee;--ac:#4f46e5;--ac2:#4f46e5;--link:#4338ca;--cy:#0d9488;--ok:#15803d;--onac:#fff;--r:10px;--sh:0 1px 3px rgba(17,24,39,.07);--gatebg:#f7f8fa;--hero:linear-gradient(120deg,#4f46e5,#0d9488);color-scheme:light}
+:root[data-pal="9"] #top{background:#fff;border-bottom:1px solid var(--bd)}
+:root[data-pal="9"] .card{box-shadow:var(--sh);border:1px solid var(--bd)}
+:root[data-pal="10"]{--bg:#05090d;--card:#0a1218;--side:#070d12;--tx:#e6fbff;--mu:#7fa3ad;--bd:#163944;--ac:#0e7490;--ac2:#0891b2;--link:#00e5ff;--cy:#00e5ff;--onac:#fff;--r:2px;--sh:none;--gatebg:#05090d;color-scheme:dark}
+:root[data-pal="10"] .card{border:1px solid var(--bd);background:linear-gradient(#00e5ff,#00e5ff) top left/14px 2px no-repeat,linear-gradient(#00e5ff,#00e5ff) top left/2px 14px no-repeat,linear-gradient(#00e5ff,#00e5ff) bottom right/14px 2px no-repeat,linear-gradient(#00e5ff,#00e5ff) bottom right/2px 14px no-repeat,var(--card)}
+@media (max-width:1600px){#top{gap:8px;overflow-x:auto}#top .brand small{display:none}#top form{flex:1 1 140px;min-width:140px}#top .btn,#top .pill{padding-left:10px;padding-right:10px}}
 </style>
 </head>
 <body>
-<header id="top"><div class="brand"><i>⚖</i><span>GSTR-3B Filing<small>GST workspace</small></span></div><button type="button" class="btn" id="topc" title="Client in use. Click to change on Overview" style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">No client selected</button>
+<header id="top"><div class="brand"><i>⚖</i><span>GSTR-3B Filing<small>GST workspace</small></span></div><button type="button" class="btn" id="topc" title="Client in use. Click to change on Overview" style="flex:0 0 auto;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">No client selected</button>
 <nav><button data-go="0">Dashboard</button><button data-go="1">Import data</button><button data-go="3">Reconciliation</button><button data-go="4">Reversal ledger</button><button data-go="5">Annual statement</button></nav>
 <form id="hsf" role="search"><span aria-hidden="true">⌕</span><input id="hsq" list="hcl" placeholder="Search client name or GSTIN" aria-label="Find client"><datalist id="hcl"></datalist></form>
 <div class="r"><span class="pill fb">● Saved in browser</span><button type="button" class="pill" id="bkp">Auto-save off · choose folder</button><button class="btn fb" id="tnew" title="Reconcile a month" aria-label="Reconcile a month">＋</button><button class="btn fb" id="tbk">Backup</button><span class="av" id="av" title="Selected client">–</span><button class="tgl" id="tgl" title="Settings" aria-label="Settings">⚙</button></div></header>
@@ -994,7 +1006,7 @@ async function pickDir(){
 async function initFolder(){try{if(!window.showDirectoryPicker||typeof indexedDB==='undefined')return;const m=await DB.get('meta','dir');if(!m)return;if((await m.h.queryPermission({mode:'readwrite'}))==='granted')S.dir=m.h;else S.dirPending=m.h}catch(e){}uiDir()}
 // ================= settings, clients, deletion, sessions =================
 const NF=()=>S.cfg.dec?'#,##0.00;[Red]-#,##0.00;-':'#,##0;[Red]-#,##0;-';
-const PALS=[['0','Aether (default)',['#0d111b','#171c29','#6d63f5','#22d3ee','#eef1f8']],['1','Emerald & Gold',['#121619','#2D4739','#09814A','#BCB382','#E5C687']],['2','Violet Dusk',['#1B1725','#534B62','#A499B3','#D0BCD5','#226CE0']],['3','Midnight Ocean',['#0D0221','#0F084B','#26408B','#A6CFD5','#C2E7D9']],['4','Periwinkle Plum',['#C6D8FF','#71A9F7','#6B5CA5','#72195A','#4C1036']],['5','Slate Steel',['#0D1B2A','#1B263B','#415A77','#778DA9','#E0E1DD']],['6','Cyber Neon',['#0f0f17','#181824','#8b5cf6','#d946ef','#ecebf5']]];
+const PALS=[['0','Aether (default)',['#0d111b','#171c29','#6d63f5','#22d3ee','#eef1f8']],['1','Emerald & Gold',['#121619','#2D4739','#09814A','#BCB382','#E5C687']],['2','Violet Dusk',['#1B1725','#534B62','#A499B3','#D0BCD5','#226CE0']],['3','Midnight Ocean',['#0D0221','#0F084B','#26408B','#A6CFD5','#C2E7D9']],['4','Periwinkle Plum',['#C6D8FF','#71A9F7','#6B5CA5','#72195A','#4C1036']],['5','Slate Steel',['#0D1B2A','#1B263B','#415A77','#778DA9','#E0E1DD']],['6','Cyber Neon',['#0f0f17','#181824','#8b5cf6','#d946ef','#ecebf5']],['7','Bento Minimal',['#0b0e14','#141924','#4f6ef7','#22d3ee','#eef2f8']],['8','Frosted Glass',['#171233','#2a2352','#a855f7','#22d3ee','#f2efff']],['9','Enterprise Light',['#f7f8fa','#ffffff','#4f46e5','#0d9488','#111827']],['10','Cyber HUD',['#05090d','#0b131a','#00e5ff','#ffd450','#e6fbff']]];
 function applyCfg(){const d=document.documentElement;if(!d||!d.style)return;const c=S.cfg;d.dataset.pal=c.pal;
  const set=(k,v)=>v?d.style.setProperty(k,v):d.style.removeProperty(k),a=/^#[0-9a-f]{6}$/i.test(c.accent||'')?c.accent:'';
  set('--ac',a);set('--link',a);set('--ac2',a&&`color-mix(in srgb,${a} 65%,#c026d3)`);set('--onac',a&&'#fff');
@@ -1035,7 +1047,7 @@ async function renderSettings(){
  const cl=await DB.all('clients'),au=await getAudit(),cur=cl.find(c=>c.id===S.client),all=cur?(await DB.all('months')).filter(m=>m.client===S.client&&m.fy===S.fy).sort((a,b)=>mIdx(a.mon)-mIdx(b.mon)):[],c=S.cfg;
  const sw=(k,t,d)=>`<label class="opt"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" class="swt" data-cfg="${k}"${c[k]?' checked':''}></label>`;
  const rng=(k,t,min,max,v,u)=>`<label class="rng"><span>${t} <em>${v}${u}</em></span><input type="range" data-val="${k}" data-unit="${u}" min="${min}" max="${max}" value="${v}"></label>`;
- const thumb=([id,nm,cs])=>{const light=id==='4',bg=cs[0],card=light?'#fff':cs[1],ac=id==='4'?cs[3]:id==='3'?cs[3]:cs[2];return`<button type="button" class="pal${c.pal===id?' on':''}" data-pal="${id}"><span class="mini" style="background:${bg}"><i style="background:${card}"></i><span><i style="background:${ac};width:45%"></i><i style="background:${card};height:16px"></i><i style="background:${card};height:16px"></i></span></span>${nm}</button>`};
+ const thumb=([id,nm,cs])=>{const light=id==='4'||id==='9',bg=cs[0],card=light?'#fff':cs[1],ac=id==='4'?cs[3]:id==='3'?cs[3]:cs[2];return`<button type="button" class="pal${c.pal===id?' on':''}" data-pal="${id}"><span class="mini" style="background:${bg}"><i style="background:${card}"></i><span><i style="background:${ac};width:45%"></i><i style="background:${card};height:16px"></i><i style="background:${card};height:16px"></i></span></span>${nm}</button>`};
  const y=$('setm').scrollTop;
  $('setp').innerHTML=`<div class="shd"><h2>Settings <span>›</span> Appearance &amp; data</h2><button class="btn" id="setx">✕ Close</button></div>
  <div class="scols">
