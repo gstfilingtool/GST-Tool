@@ -447,10 +447,10 @@ function fixTax(a,own,target,gk,label){
  return`${label}: the tax columns were in a different order (IGST was in the “${HN[best[0]]}” column, CGST in “${HN[best[1]]}”, SGST in “${HN[best[2]]}”). Corrected to IGST, CGST, SGST.`}
 async function loadPR(file){
  const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());
- const ws=wb.worksheets[0],out=[],{hr,C}=cols(ws,{doc:/doc.*type|^type/,gstin:/gstin/,name:/supplier name|party name|vendor name|^name/,no:/invoice\s*(no|num)|bill\s*no/,date:/invoice\s*date|bill\s*date|^date/,pos:/place of supply|^pos/,rcm:/reverse|rcm/,itc:/itc/,tx:/taxable/,ig:/igst|integrated/,cg:/cgst|central/,sg:/sgst|state\/ut|utgst/,cs:/cess/},{doc:1,gstin:2,name:3,no:4,date:5,pos:6,rcm:7,itc:8,tx:9,ig:10,cg:11,sg:12,cs:13});
+ const ws=wb.worksheets[0],out=[],{hr,C}=cols(ws,{doc:/doc.*type|^type/,gstin:/gstin/,name:/supplier name|party name|vendor name|^name/,no:/invoice\s*(no|num)|bill\s*no/,date:/invoice\s*date|bill\s*date|^date/,pos:/place of supply|^pos/,rcm:/reverse|rcm/,itc:/itc/,tx:/taxable/,ig:/igst|integrated/,cg:/cgst|central/,sg:/sgst|state\/ut|utgst/,cs:/cess/,rcmType:/type of rcm|rcm type|nature of rcm/,rcmRate:/rcm rate|rate of rcm|rate %/},{doc:1,gstin:2,name:3,no:4,date:5,pos:6,rcm:7,itc:8,tx:9,ig:10,cg:11,sg:12,cs:13,rcmType:14,rcmRate:15});
  ws.eachRow((r,i)=>{if(i<=hr)return;const g=k=>r.getCell(C[k]).value,gs=str(g('gstin')).toUpperCase(),no=str(g('no'));
   if(!no||no==='SAMPLE-001')return;const d=str(g('doc')).toUpperCase();
-  out.push({doc:/^C/.test(d)||(!/^D/.test(d)&&['ig','cg','sg','cs'].reduce((a,k)=>a+num(g(k)),0)<0)?'CRN':/^D/.test(d)?'DBN':'INV',gstin:gs,name:str(g('name')),no,date:pdate(g('date')),pos:str(g('pos')),rcm:/^y/i.test(str(g('rcm')))?'Y':'N',itc:str(g('itc'))||'IS',t:['tx','ig','cg','sg','cs'].map(k=>num(g(k)))})});
+  out.push({doc:/^C/.test(d)||(!/^D/.test(d)&&['ig','cg','sg','cs'].reduce((a,k)=>a+num(g(k)),0)<0)?'CRN':/^D/.test(d)?'DBN':'INV',gstin:gs,name:str(g('name')),no,date:pdate(g('date')),pos:str(g('pos')),rcm:/^y/i.test(str(g('rcm')))?'Y':'N',rcmType:str(g('rcmType')),rcmRate:num(g('rcmRate'))||null,itc:str(g('itc'))||'IS',t:['tx','ig','cg','sg','cs'].map(k=>num(g(k)))})});
  S.B=out;return out.length}
 function recon(P,B,dT,aT){
  const rows=[],uP=new Set(),uB=new Set();
@@ -761,7 +761,7 @@ async function exportWk(){
  if($('cb2').checked)P.clear(rc,4,2,20);
  let z=Math.max(3,P.lastRow(rc,[14,8],4))+1;if($('cb2').checked)z=4;
  S.rows.forEach(r=>{if(cat(r)!=='rcm')return;const q=r.b||r.p,inel=/^inelig/i.test(q.itc||'')||INEL.includes(r.remark);
-  [[8,q.name],[9,q.no],[10,dtv(q.date)],[11,q.gstin],[12,'RCM (from reco tool)'],[14,q.t[0]],[15,q.t[1]],[16,q.t[2]],[17,q.t[3]],[18,q.t[4]]].forEach(([k,v])=>W(rc,z,k,v));
+  [[8,q.name],[9,q.no],[10,dtv(q.date)],[11,q.gstin],[12,q.rcmType||'RCM (from reco tool)'],[13,(q.rcmRate&&q.rcmRate>0)?q.rcmRate:(q.t[0]?Math.round((q.t[1]+q.t[2]+q.t[3]+q.t[4])/q.t[0]*10000)/100:null)],[14,q.t[0]],[15,q.t[1]],[16,q.t[2]],[17,q.t[3]],[18,q.t[4]]].forEach(([k,v])=>W(rc,z,k,v));
   if(!P.isF(rc,'S'+z))P.set(rc,'S'+z,{f:`SUM(N${z}:R${z})`});if(inel||!P.isF(rc,'T'+z))P.set(rc,'T'+z,inel?'Not Eligible':'Eligible');z++});
  // Sales
  if(S.SR&&S.SR.length){if($('cb1').checked)P.clear(sr,7,2,21);let n=7;
@@ -1840,18 +1840,18 @@ async function save(name,wb){
  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 
 $('tpl').onclick=async()=>{
- const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Purchase Register'),H=['Doc Type','Supplier GSTIN','Supplier Name','Invoice Number','Invoice Date','Place of Supply','Reverse Charge (Y/N)','ITC Availability','Taxable Amount','IGST Amount','CGST Amount','SGST Amount','Cess Amount'];
- ws.addRow(H);ws.addRow(['INV','29ABCDE1234F1Z5','SAMPLE SUPPLIER','SAMPLE-001',new Date(Date.UTC(2026,10,10)),'29 - KA','N','IS',100000,0,9000,9000,0]);
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Purchase Register'),H=['Doc Type','Supplier GSTIN','Supplier Name','Invoice Number','Invoice Date','Place of Supply','Reverse Charge (Y/N)','ITC Availability','Taxable Amount','IGST Amount','CGST Amount','SGST Amount','Cess Amount','Type of RCM','RCM Rate (%)'];
+ ws.addRow(H);ws.addRow(['INV','29ABCDE1234F1Z5','SAMPLE SUPPLIER','SAMPLE-001',new Date(Date.UTC(2026,10,10)),'29 - KA','N','IS',100000,0,9000,9000,0,'','']);
  ws.getRow(1).eachCell(c=>{c.font={bold:true,name:'Arial',size:10};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9E1F2'}};c.alignment={wrapText:true,vertical:'middle'}});
  ws.getRow(2).font={italic:true,color:{argb:'FF808080'},name:'Arial',size:10};
  ws.getColumn(5).numFmt='dd-mmm-yy';[9,10,11,12,13].forEach(k=>ws.getColumn(k).numFmt='#,##0.00');
- [14,18,30,18,14,12,14,14,14,14,14,14,14].forEach((w,i)=>ws.getColumn(i+1).width=w);
+ [14,18,30,18,14,12,14,14,14,14,14,14,14,22,14].forEach((w,i)=>ws.getColumn(i+1).width=w);
  ws.views=[{state:'frozen',ySplit:1}];
  for(let r=2;r<=2000;r++){ws.getCell('A'+r).dataValidation={type:'list',allowBlank:true,formulae:['"INV,CRN,DBN"']};
   ws.getCell('G'+r).dataValidation={type:'list',allowBlank:true,formulae:['"Y,N"']};
   ws.getCell('H'+r).dataValidation={type:'list',allowBlank:true,formulae:['"IS,IG,CG,Ineligible"']}}
  const g=wb.addWorksheet('Instructions');
- ['Purchase Register template','1. Replace or delete the grey sample row (SAMPLE-001 is ignored automatically).','2. One row per invoice / credit note / debit note. Do not change the column order.','3. Invoice Date: a real Excel date or dd-mm-yyyy. Amounts: numbers only, no commas as text.','4. Doc Type: INV, CRN (credit note) or DBN (debit note).','5. Upload this file back in the tool.'].forEach(t=>g.addRow([t]));
+ ['Purchase Register template','1. Replace or delete the grey sample row (SAMPLE-001 is ignored automatically).','2. One row per invoice / credit note / debit note. Do not change the column order.','3. Invoice Date: a real Excel date or dd-mm-yyyy. Amounts: numbers only, no commas as text.','4. Doc Type: INV, CRN (credit note) or DBN (debit note).','5. For RCM invoices, enter Type of RCM and RCM Rate (%). If the rate is blank, the tool derives it from taxable value and tax amounts.','6. Upload this file back in the tool.'].forEach(t=>g.addRow([t]));
  g.getColumn(1).width=100;g.getCell('A1').font={bold:true,size:13};
  await save('Purchase_Register_Template.xlsx',wb)};
 
