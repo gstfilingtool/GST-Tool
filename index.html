@@ -976,7 +976,7 @@ function wireHome(cl,ms){
   const c={id:'c'+Date.now().toString(36),name:nme,gstin:g,einv:$('cein').value==='yes',to:+$('cto').value||0};await DB.put('clients',c);logAudit('edit',c,'','',1,'Client added');resetSession();S.client=c.id;lss('gr_client',c.id);S.showAdd=false;toast('Client “'+nme+'” created');renderHome()};
  if(S.showAdd)$('addc').hidden=false;
  $('hnew').onclick=()=>go(1);
- $('himp').onclick=()=>{if(!S.client)return needClient();$('ffin').click()};
+ if($('himp'))$('himp').onclick=()=>{if(!S.client)return needClient();$('ffin').click()};
  H.onchange=async e=>{const i=e.target.dataset.tag;if(i==null)return;const mon=FYM[+i],t=e.target.value,key=mkey(S.client,S.fy,mon),o=(await DB.get('months',key))||{key,client:S.client,fy:S.fy,mon};if(o.locked){toast('This month is locked');renderHome();return}
   await DB.put('months',{...o,tag:t,locked:t==='Filed'?true:!!o.locked,saved:Date.now()});logEdit('Status: '+tagOf(o)+' → '+t,'edit',S.fy,mon);if(t==='Filed')toast(mon+' marked Filed and locked (read-only)');renderHome()};
  H.onclick=async e=>{if(e.target.closest('select'))return;const sel=e.target.closest('[data-sel]');if(sel){resetSession();S.client=sel.dataset.sel;lss('gr_client',S.client);S.showAdd=false;renderHome();return}const b=e.target.closest('button');if(b&&b.dataset.unlock!=null){startUnlock(FYM[+b.dataset.unlock]);return}
@@ -1259,7 +1259,7 @@ $('side').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retur
 document.querySelector('#top nav').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(+b.dataset.go)};
 $('tbk').onclick=()=>backup();
 $('bkp').onclick=()=>!window.showDirectoryPicker?backup():S.dir?openSettings():pickDir();
-$('tnew').onclick=()=>S.client?go(1):needClient();
+if($('tnew'))$('tnew').onclick=()=>S.client?go(1):needClient();
 $('hsf').onsubmit=async e=>{e.preventDefault();const q=$('hsq').value.trim().toLowerCase();if(!q||typeof indexedDB==='undefined')return;const cl=await DB.all('clients'),c=cl.find(c=>c.name.toLowerCase()===q)||cl.find(c=>(c.name+' '+(c.gstin||'')).toLowerCase().includes(q));if(!c){toast('No client matches that search');return}resetSession();S.client=c.id;lss('gr_client',c.id);S.showAdd=false;$('hsq').value='';go(0)};
 // ---- column mapping for the Cummulative sheet ----
 async function initCmaps(){try{const r=await DB.get('meta','cmap');S.cmaps=r&&r.v||{}}catch(e){S.cmaps={}}}
