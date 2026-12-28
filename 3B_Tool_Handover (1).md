@@ -4,10 +4,16 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2,118 lines)
-**SHA-256:** `baf18ae33f68ee0faa58907240a00de19d17a4e16cc23fe44602f079c419d2d0`
+**File:** `index.html` in the GitHub repo (2,143 lines)
+**SHA-256:** `af029bf1c860592793753f15fdd1f2201844c727c762dcf977b6e6dacd1ef097`
 
-## Latest update: Delete client (28 December 2026)
+## Latest update: Request access and admin approval (28 December 2026)
+- Sign-in screen has **Request access** (`sbRequest`, Supabase signup). Admin has a **Users** button (`sbUsers`) to approve, reject or remove.
+- Needs `supabase_approval.sql` run once (`is_app_admin`, `access_requests`, `set_access`, `app_rejected`), sign-ups **on** and Confirm email **off**.
+- **Never run the old line** `insert into public.app_users select id from auth.users` again: with sign-ups on it approves every requester.
+- **Tested:** headless Chromium with a stand-in database. **Not tested:** the SQL or sign-up on the real project.
+
+## Earlier update: Delete client (28 December 2026)
 - Settings > Delete data > **Delete client** (`deleteClient`). Refuses if any month is locked; downloads a safety backup; removes months, per-client `meta` keys and the client record, locally and in the shared database. Audit log kept.
 - **Tested:** headless Chromium with a stand-in database. **Not tested:** the real database or real data.
 
@@ -24,7 +30,7 @@
 - Removed the startup folder screen, **Server backup** button, folder check before downloads, and the guide section on the shared folder. The stage 1 and stage 2 folder notes below are history; do not build stage 2.
 - Download backup, Restore backup and the local folder auto-backup are unchanged.
 - **Supabase (not connected yet):** project URL `https://rlmipiswgvvdzztwpckg.supabase.co`; publishable key `sb_publishable_q4JixZYIOKYpMF07Vdd_Zg_L_cCzr32`. Never put the secret key in the file or repo.
-- **Owner's decision:** every listed user sees all clients. Email and password login; sign-ups to be turned off.
+- **Owner's decision:** every listed user sees all clients. Email and password login; sign-ups on, with admin approval.
 - **Next:** database tables with row level security, login screen, saving to Supabase, import of existing browser data.
 - **Tested:** the page opens in headless Chromium with no folder screen. Online libraries were blocked there, so imports and exports were **not** tested.
 
