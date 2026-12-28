@@ -584,9 +584,9 @@ function ctl3B(list,months){
    if(catg==='rcm'||/reverse charge/i.test(String(x.rcm||x.reverseCharge||'')))ctlAdd(list,'Medium','GSTR-3B · RCM','RCM transaction identified',ref,'Reverse-charge item requires liability, tax-head and payment verification.','Verify taxable value, nature of supply, rate, IGST/CGST/SGST split and cash payment; check ITC eligibility separately.');
    if(x.gstin&&typeof gstinErr==='function'){const er=gstinErr(x.gstin);if(er)ctlAdd(list,'High','GSTR-3B · Supplier','Invalid supplier GSTIN',ref,er,'Verify supplier GSTIN and registration status before taking ITC.')}
   });
+  const s=m.sum||{},sales=s.sales||{};
   const rcmRows=rows.filter(r=>{try{return typeof cat==='function'&&cat(r)==='rcm'}catch(e){return false}});
   if(rcmRows.length){const cash=s.cash||{},rcmCash=ctlNum(cash.rcm);ctlAdd(list,'Medium','GSTR-3B · RCM','RCM payment verification',label,rcmRows.length+' reverse-charge row(s) identified; recorded RCM cash figure is ₹'+rcmCash.toFixed(2)+'.','Agree RCM liability to the return, cash ledger and challan/payment evidence; confirm ITC is claimed only when eligible.')}
-  const s=m.sum||{},sales=s.sales||{};
   const rev=s.rev||s.reversal||m.snap&&m.snap.man&&m.snap.man.reversal;
   if(rev&&Object.values(rev).some(v=>Math.abs(ctlNum(v))>0))ctlAdd(list,'Medium','GSTR-3B · Reversal controls','ITC reversal requires review',label,'A saved reversal amount is present.','Verify Rule 37, Rule 42 and Rule 43 workings, supporting documents and return reporting.');
   const reclaim=rows.filter(r=>/reclaim/i.test(String(r.remark||''))||/reclaim/i.test(String((r.p||r.b||{}).itc||'')));
