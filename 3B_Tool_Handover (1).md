@@ -4,10 +4,14 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2271 lines)
-**SHA-256:** `0b473a013721f0bad996ac9f8df42cf2076f57c42d49bfdc2272f4698198c9c3`
+**File:** `index.html` in the GitHub repo (2280 lines)
+**SHA-256:** `5479f99b85cd44a97ac86bbbea738d13cd428c8039975305555663d1df29cd71`
 
-## Latest update: edit log with user ID (28 December 2026)
+## Latest update: name and user ID in the audit log (28 December 2026)
+- Columns **Name** and **User ID**. Name is the account's `user_metadata.name` (`sbName`); asked once at sign-in if missing, changed with **Change my name** under the log. Earlier entries show the same user's name when known.
+- **Tested:** headless Chromium with a stand-in account. **Not tested:** the real Supabase account update.
+
+## Earlier update: edit log with user ID (28 December 2026)
 - Settings > Audit log records edits as well as imports, deletions and unlocks, with the signed-in email (`by`). Deletions are red (`tr.audel`). Writes are queued (`auQ`); helpers `logEdit`, `grLog` (GSTR-1 frame).
 - Logged edits: remarks, reasons, supplier exemption, reconciliation run, month save and status, new client, Table 6.1 manual entries, GSTR-9 manual figures, column mapping, user approvals and admin rights, GSTR-1 screen uploads and notes. Theme and display settings are not logged.
 - The email is written by the app, not stamped by the database.
