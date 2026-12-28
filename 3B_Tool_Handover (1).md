@@ -4,10 +4,15 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` in the GitHub repo (2256 lines)
-**SHA-256:** `9ad65fa9ef61c5cc9e0d47572af77f78b8ea931a7dffc0d7264580f3ea83e7e4`
+**File:** `index.html` in the GitHub repo (2258 lines)
+**SHA-256:** `94f1c5af81941ed4d4b66f76163b54dab50538260ce7c03c64baef8092cce772`
 
-## Latest update: tracker for the open client only; "Recon Desk" name removed (28 December 2026)
+## Latest update: owner can appoint admins who accept requests (28 December 2026)
+- Run `supabase_approvers.sql` once. `is_admin` stays the owner (main admin); new `is_approver` users can only approve or reject **pending** requests.
+- Users screen: the main admin has **Make admin** / **Remove admin** on approved users (`set_approver`). Do not re-run `supabase_approval.sql` afterwards: it would undo these rules.
+- **Tested:** the SQL in a local Postgres (PGlite) with stand-in auth; the Users screen with stand-in data. **Not tested:** the real Supabase project.
+
+## Earlier update: tracker for the open client only; "Recon Desk" name removed (28 December 2026)
 - Overview Compliance Tracker shows only the open client (`trackerHtml`).
 - The name GST Recon Desk is removed from the GSTR-1 page; SGST chart colour fixed.
 - **Tested:** headless Chromium with made-up clients and the demo data. **Not tested:** real data, the owner's browser.
