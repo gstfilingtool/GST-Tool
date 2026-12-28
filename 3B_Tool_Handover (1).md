@@ -4,10 +4,18 @@
 
 > Continue development of my GSTR-3B Filing Tool. Read the handover note first. Latest changes: one shared invoice record (Invoice_UID), Cumulative 2B screen, Section 17(5) supplier-name rules, filed-month adjustments, the credit note fix, a clearer shared sales register, the CSV date fix, a loading screen, a full Help & guide, removal of the shared folder screen (moving to Supabase), and the GST portal reversal and reclaim statement check. Supabase sign-in and shared database are added; the sales register is not shared yet. I still need to check these on my real data. Ask me the open questions before editing. Fix one item at a time, test it, and keep the existing 3B Workings cell layout and saved browser data compatible. After every change, give me the updated HTML and an updated handover note in this same format.
 
-**File:** `index.html` (2304 lines)
-**SHA-256:** `47e195e2325d9525c91248635560c121b9af35d57ab96d4fbf123bf0b71e88e7`
+**File:** `index.html` (2309 lines)
+**SHA-256:** `6443a1fba373dd28fa4b6155543baa05d2fc2a3c4d7df7d44c3a3577a928ff78`
 
-## Latest update: GSTR-1 JSON, HSN Excel, template instructions (28 December 2026)
+## Latest update: menu, e-invoice warning, Help guide (28 December 2026)
+**Not pushed to GitHub yet.**
+- Menu headings 1. GSTR-1 and 2. GSTR-3B are bigger (`.sg.big`).
+- Menu item reads **Sales & e-invoice recon** if e-invoicing applies, else **GSTR-1 filing tool** (`gr1Label`).
+- New client field `to` (highest turnover since 2017-18, Rs crore). If above 5 and e-invoicing is off, a warning shows in the forms, Overview and GSTR-1 screen (`einvMsg`). Existing clients need the figure entered.
+- Help & guide updated.
+- **Tested:** script syntax only. **Not tested:** in a browser.
+
+## Earlier update: GSTR-1 JSON, HSN Excel, template instructions (28 December 2026)
 **Not pushed to GitHub yet.** Replace `index.html` in the repo with the updated file.
 - Both demo buttons removed from the GSTR-1 screen (`demo()` code is still there, unused).
 - Sales Register card: GSTIN, return period, **Generate GSTR-1 JSON** (`g1Build`, `g1Export`, inside `gr1src`). Tables: b2b, b2cl, b2cs, cdnr, cdnur, exp, nil, doc_issue. HSN is not in this file. The older **Download HSN JSON** on the dashboard is unchanged.
