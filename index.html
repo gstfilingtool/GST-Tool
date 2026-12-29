@@ -651,14 +651,15 @@ async function renderControls(){
 async function renderStaffWork(){
  const box=$('staffwork');box.innerHTML='<div class="card">Loading staff work…</div>';
  try{
+  const isAdmin=await sbRpc('is_app_approver')===true;S.admin=isAdmin;navSync(13);
   const rows=await sbRpc('staff_list_allocations');
-  const users=S.admin?await sbRpc('staff_list_users'):[];
-  const clients=S.admin?await DB.all('clients'):[];
+  const users=isAdmin?await sbRpc('staff_list_users'):[];
+  const clients=isAdmin?await DB.all('clients'):[];
   const statusOptions=['Assigned','In Progress','Awaiting Review','Filed'];
   const escHtml=x=>esc(String(x==null?'':x));
   const badge=x=>'<span class="bd" style="--c:'+(x==='Filed'?'#22a559':x==='Awaiting Review'?'#d97706':'#6b75e8')+'">'+escHtml(x)+'</span>';
   const table=(list,admin)=>list.length?'<div class="tw"><table><thead><tr><th>Client</th><th>GSTIN</th><th>Return period</th><th>Return</th><th>'+(admin?'Assigned staff':'Progress')+'</th><th>Status</th>'+(admin?'<th></th>':'')+'</tr></thead><tbody>'+list.map(a=>'<tr><td>'+escHtml(a.client_name)+'</td><td>'+escHtml(a.gstin||'—')+'</td><td>'+escHtml(a.return_month)+' '+escHtml(a.financial_year)+'</td><td>'+escHtml(a.return_type.toUpperCase())+'</td><td>'+escHtml(admin?(a.staff_name||a.staff_email):'Your work')+'</td><td>'+(admin?badge(a.task_status):'<select data-task-status="'+escHtml(a.allocation_id)+'">'+statusOptions.map(x=>'<option'+(x===a.task_status?' selected':'')+'>'+x+'</option>').join('')+'</select>')+'</td>'+(admin?'<td><button class="btn no" data-unassign="'+escHtml(a.client_id)+'" data-fy="'+escHtml(a.financial_year)+'" data-month="'+escHtml(a.return_month)+'" data-type="'+escHtml(a.return_type)+'">Unassign</button></td>':'')+'</tr>').join('')+'</tbody></table></div>':'<div class="card"><p>No work has been allocated yet.</p></div>';
-  if(S.admin){
+  if(isAdmin){
    const now=new Date(),fy=fyNow(),mon=FYM[(now.getMonth()+9)%12];
    const fyOpts=[fyNow(),(Number(fyNow().slice(0,4))-1)+'-'+String(Number(fyNow().slice(0,4))).slice(-2),(Number(fyNow().slice(0,4))+1)+'-'+String(Number(fyNow().slice(0,4))+2).slice(-2)];
    const staffOpts=users.map(u=>'<option value="'+escHtml(u.user_id)+'">'+escHtml((u.name||u.email)+' · '+u.email)+'</option>').join('');
