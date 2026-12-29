@@ -238,15 +238,27 @@ create or replace function public.staff_update_task_status(target_allocation uui
 returns void
 language plpgsql security definer set search_path = ''
 as $$
+declare task public.staff_allocations%rowtype; has_filed_pdf boolean;
 begin
   if not public.is_app_user() then raise exception 'Approved users only'; end if;
   if target_status not in ('Assigned','In Progress','Awaiting Review','Filed') then
     raise exception 'Invalid task status'; end if;
-  update public.staff_allocations
-    set task_status=target_status, updated_at=now()
-  where id=target_allocation
-    and (public.is_app_approver() or assigned_user_id=(select auth.uid()));
+  select * into task from public.staff_allocations
+    where id=target_allocation
+      and (public.is_app_approver() or assigned_user_id=(select auth.uid()))
+    for update;
   if not found then raise exception 'Allocation not found or not assigned to you'; end if;
+  if target_status='Filed' then
+    select exists (
+      select 1 from public.records m
+      where m.store='months'
+        and m.key=task.client_id||'|'||task.financial_year||'|'||task.return_month
+        and m.value::jsonb->'filedDocs' ? task.return_type
+    ) into has_filed_pdf;
+    if not has_filed_pdf then raise exception 'Upload the filed PDF before marking this task Filed'; end if;
+  end if;
+  update public.staff_allocations set task_status=target_status, updated_at=now()
+    where id=target_allocation;
 end
 $$;
 
