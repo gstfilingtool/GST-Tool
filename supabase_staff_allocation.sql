@@ -358,3 +358,115 @@ create policy staff_gst_files_scope on storage.objects
 
 -- Verification
 select to_regclass('public.staff_allocations') as allocation_table;
+
+
+-- Staff may submit client creation requests, but only an Admin/Approver
+-- can create the shared client record. Approval never creates an allocation.
+create table if not exists public.staff_client_requests (
+  id uuid primary key default gen_random_uuid(),
+  requested_by uuid not null references auth.users(id) on delete cascade,
+  client_data jsonb not null,
+  status text not null default 'pending'
+    check (status in ('pending','approved','rejected')),
+  requested_at timestamptz not null default now(),
+  reviewed_by uuid references auth.users(id),
+  reviewed_at timestamptz
+);
+create index if not exists staff_client_requests_pending_idx
+  on public.staff_client_requests (requested_at) where status='pending';
+alter table public.staff_client_requests enable row level security;
+revoke all on public.staff_client_requests from public, anon, authenticated;
+
+create or replace function public.staff_request_client(target_client jsonb)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare request_id uuid; client_gstin text;
+begin
+  if not public.is_app_user() then raise exception 'Approved users only'; end if;
+  if public.is_app_approver() then raise exception 'Admins can create clients directly'; end if;
+  if target_client is null or jsonb_typeof(target_client) <> 'object' then
+    raise exception 'Client details are required';
+  end if;
+  if length(btrim(coalesce(target_client->>'name',''))) < 2 then
+    raise exception 'Client name is required';
+  end if;
+  client_gstin := upper(btrim(coalesce(target_client->>'gstin','')));
+  if client_gstin !~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$' then
+    raise exception 'Enter a valid 15-character GSTIN';
+  end if;
+  if coalesce(target_client->>'id','') = '' then raise exception 'Client ID is required'; end if;
+  if exists (
+    select 1 from public.records c
+    where c.store='clients' and upper(c.value::jsonb->>'gstin')=client_gstin
+  ) or exists (
+    select 1 from public.staff_client_requests r
+    where r.status='pending' and upper(r.client_data->>'gstin')=client_gstin
+  ) then raise exception 'A client with this GSTIN already exists or is awaiting approval'; end if;
+  insert into public.staff_client_requests(requested_by,client_data)
+  values ((select auth.uid()), jsonb_set(target_client,'{gstin}',to_jsonb(client_gstin)))
+  returning id into request_id;
+  return request_id;
+end
+$$;
+
+create or replace function public.staff_list_client_requests()
+returns table (
+  request_id uuid, client_name text, gstin text, einv boolean,
+  turnover numeric, requester_email text, requester_name text, requested_at timestamptz
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.is_app_approver() then raise exception 'Admin only'; end if;
+  return query
+    select r.id, r.client_data->>'name', r.client_data->>'gstin',
+      coalesce((r.client_data->>'einv')::boolean,false),
+      coalesce((r.client_data->>'to')::numeric,0),
+      u.email::text,
+      coalesce(u.raw_user_meta_data->>'name',u.email)::text,
+      r.requested_at
+    from public.staff_client_requests r
+    join auth.users u on u.id=r.requested_by
+    where r.status='pending'
+    order by r.requested_at;
+end
+$$;
+
+create or replace function public.staff_review_client_request(
+  target_request uuid, target_approve boolean
+)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare req public.staff_client_requests%rowtype; client_gstin text;
+begin
+  if not public.is_app_approver() then raise exception 'Admin only'; end if;
+  select * into req from public.staff_client_requests
+    where id=target_request and status='pending' for update;
+  if not found then raise exception 'Pending client request not found'; end if;
+  if target_approve then
+    client_gstin := upper(req.client_data->>'gstin');
+    if exists (
+      select 1 from public.records c
+      where c.store='clients' and upper(c.value::jsonb->>'gstin')=client_gstin
+    ) then raise exception 'A client with this GSTIN already exists'; end if;
+    insert into public.records(store,key,value)
+    values ('clients',req.client_data->>'id',req.client_data::text);
+    update public.staff_client_requests
+      set status='approved', reviewed_by=(select auth.uid()), reviewed_at=now()
+      where id=req.id;
+  else
+    update public.staff_client_requests
+      set status='rejected', reviewed_by=(select auth.uid()), reviewed_at=now()
+      where id=req.id;
+  end if;
+end
+$$;
+
+revoke execute on function public.staff_request_client(jsonb),
+  public.staff_list_client_requests(), public.staff_review_client_request(uuid,boolean)
+  from public, anon;
+grant execute on function public.staff_request_client(jsonb),
+  public.staff_list_client_requests(), public.staff_review_client_request(uuid,boolean)
+  to authenticated;
