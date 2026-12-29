@@ -249,3 +249,12 @@ General safeguards:
 ---
 
 **End of project handover.**
+
+---
+
+## Practice Control rules (branch `practice-control-next-period`, pending approval)
+
+- Control starts with the January 2027 filing month (December 2026 return period). Earlier periods are not tracked.
+- The filing schedule shows only the next filing month. It moves forward once the GSTR-3B due date (20th) has passed.
+- An unfiled return moves to Overdue returns once its due date passes; after 30 days it is marked long pending.
+- Assumes monthly filers. QRMP is not handled.
