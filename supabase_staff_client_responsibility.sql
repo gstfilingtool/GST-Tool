@@ -66,10 +66,12 @@ begin
     values(target_client,target_fy,target_month,rt,target_user,(select auth.uid()))
     on conflict(client_id,financial_year,return_month,return_type) do update
       set substitute_user_id=excluded.substitute_user_id,assigned_by=excluded.assigned_by,assigned_at=now();
-    -- A substitute can only take over tasks that already exist; preserve filing status/history.
-    update public.staff_allocations set assigned_user_id=target_user,assigned_by=(select auth.uid()),updated_at=now()
-    where client_id=target_client and financial_year=target_fy
-      and lower(return_month)=lower(target_month) and return_type=rt;
+    -- Ensure a task exists for the selected return, then assign it to the substitute.
+    insert into public.staff_allocations
+      (client_id,financial_year,return_month,return_type,assigned_user_id,assigned_by,task_status,assigned_at,updated_at)
+    values(target_client,target_fy,target_month,rt,target_user,(select auth.uid()),'Assigned',now(),now())
+    on conflict(client_id,financial_year,return_month,return_type) do update
+      set assigned_user_id=excluded.assigned_user_id,assigned_by=excluded.assigned_by,updated_at=now();
   end loop;
 end $$;
 
