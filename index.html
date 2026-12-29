@@ -723,7 +723,7 @@ async function renderStaffWork(){
   }else{
    const today=new Date();
    const pendingRows=rows.filter(a=>String(a.task_status||'').toLowerCase()!=='filed'&&staffTaskWindowOpen(a,today));
-   box.innerHTML='<div class="card"><h2>My Work</h2><p>Only pending returns whose filing window has opened are shown. GSTR-1 appears from the 1st of the following month; GSTR-3B appears from the 12th, after the GSTR-1 due date. Unfiled returns remain visible as overdue until marked Filed.</p></div>'+table(pendingRows,false);
+   box.innerHTML='<div class="card"><h2>My Work</h2><p>Only pending returns whose filing window has opened are shown. GSTR-1 appears from the 1st of the following month; GSTR-3B appears from the 12th, after the GSTR-1 due date. Unfiled returns remain visible as overdue until marked Filed.</p></div>'+(pendingRows.length?table(pendingRows,false):'<div class="card"><p>No pending work right now. Future returns will appear when their filing window opens.</p></div>');
    box.querySelectorAll('[data-task-status]').forEach(sel=>sel.onchange=async()=>{try{await sbRpc('staff_update_task_status',{target_allocation:sel.dataset.taskStatus,target_status:sel.value});toast('Progress updated')}catch(e){toast('Could not update progress: '+e.message);await renderStaffWork()}});
    box.querySelectorAll('[data-upload-task]').forEach(b=>b.onclick=async()=>{try{const c=(await DB.all('clients')).find(x=>x.id===b.dataset.client);if(!c)throw new Error('This client is no longer allocated to you');S.client=c.id;S.cur=c;uploadFiledReturn(b.dataset.return,b.dataset.month,b.dataset.fy)}catch(e){toast(e.message)}});
   }
