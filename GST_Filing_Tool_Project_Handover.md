@@ -425,6 +425,19 @@ Operational cautions:
 6. Report exactly what changed, what was tested, what remains untested and any manual SQL/deployment action.
 7. Wait for the user's explicit approval before merging to `main` or pushing production changes.
 
+### ITC reconciliation assistance — feature branch pending approval (29 December 2026)
+
+**Branch:** feat/itc-reconciliation-assist
+
+- Existing invoice identification was inspected before changes. The tool already has normalized invoice-number matching, GSTIN/invoice-number probable-match passes, date and amount tolerances, editable remarks, supplier-name Section 17(5) rules, PR/2B ineligibility flags, RCM separation, Cumulative 2B, temporary reversal/reclaim tracking and the GST portal reversal/reclaim statement comparison. These were retained rather than duplicated or rewritten.
+- Added contextual **Review guidance** for reconciliation rows: amount/date mismatch, probable match, only-in-books, only-in-portal, matched, ineligible, Section 17(5), RCM and reclaim rows. Guidance is advisory only; it does not change remarks, eligibility, tax amounts or filing treatment.
+- Added an **ITC review before 3B workings** summary showing match exceptions, permanent/blocked rows, identified reclaims and RCM invoices. It is a review aid and does not block or alter workings generation.
+- Added an invoice **History** line in Cumulative 2B, showing the invoice's recorded state across saved periods. This is derived from existing saved month records; it does not create a new ledger or alter saved data.
+- Added a **Review Guidance** column to the reconciliation Excel download. Existing columns and source amounts are retained; the remark dropdown remains on the Remarks column.
+- **Logic test:** embedded JavaScript syntax parsed successfully. A synthetic PR/GSTR-2B fixture exercised six cases: exact match, amount mismatch, date mismatch, probable match, only in books and only in portal. Each row received guidance; Section 17(5) and RCM guidance were also checked.
+- **Not yet tested:** uploading actual XLSX Purchase Register and GSTR-2B files in a browser, Excel export opened in Excel, full GSTR-3B workbook generation, or the user's real client data. The sample test used representative invoice rows in memory, not a real workbook upload.
+- No Supabase migration or client-data change is required for this feature. The changes are confined to index.html.
+- Do not merge this branch until the user approves the PR. If the user supplies anonymised PR and GSTR-2B sample workbooks, run a file-format and browser regression test before production use.
 ---
 
 **End of latest authoritative project handover — 29 December 2026.**
