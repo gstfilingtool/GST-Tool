@@ -270,6 +270,7 @@ General safeguards:
 - The app uses a dedicated `public.staff_allocations` table and RPC functions rather than storing assignments in the general `records` metadata store.
 - New migration: `supabase_staff_allocation.sql`. Run it in Supabase SQL Editor **after** `supabase_approval.sql`, `supabase_approvers.sql`, and `supabase_client_deletion.sql`.
 - The migration adds restrictive RLS policies for shared client/month/meta records and the private `gst-files` Storage bucket. Staff can read only clients assigned to them, their assigned client-period data, and files belonging to those clients. It also limits staff deletion requests to clients allocated to them.
+- Practice Control is Admin-only; staff use My Work. The app clears cached client/month data outside the staff allocation and checks for assignment changes every 15 seconds. Assigning both returns uses one database RPC so both assignments are committed together.
 - The staff-allocation SQL migration has not been run against the live Supabase project. Live RLS, Storage, and multi-user testing remains required before production use.
 - JavaScript syntax was checked after the app changes. Browser testing and live Supabase verification have not been performed.
 - Do not merge to `main` until the user has reviewed the PR, run the migration, and confirmed the test accounts/role behaviour.
