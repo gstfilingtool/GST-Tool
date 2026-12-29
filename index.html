@@ -512,7 +512,7 @@ function render(){
  pager('tb',list.length,render);
  $('t4live').innerHTML=t4Live();}
 $('chips').onclick=e=>{const t=e.target.dataset.t;if(t){filt=t;pgs.tb=0;render()}};
-$('tb').onchange=e=>{if(S.ro)return;const i=e.target.dataset.i;if(i==null)return;const r=S.rows[i],v=e.target.value,x=r.p||r.b;if(r.remark!==v)logEdit('Remark · '+x.name+' · '+x.no+': “'+r.remark+'” → “'+v+'”');r.remark=v;r.auto='';r.reason=INEL.includes(v)?'Tagged by user':'';
+$('tb').onchange=e=>{if(S.ro)return;const i=e.target.dataset.i;if(i==null)return;const r=S.rows[i],v=e.target.value,x=r.p||r.b;if(r.remark!==v)logEdit('Remark · '+x.name+' · '+x.no+': “'+r.remark+'” → “'+v+'”');r.remark=v;r.auto='';r.reason=INEL.includes(v)?'Tagged by user':'';r.suggestion=itcAdvice(r);
  if(r.p&&S.client)cumBusy=cumBusy.then(async()=>{await new Promise(z=>setTimeout(z,30));await setInvoice(rowUid(r,S.meta.fy||S.fy),{remark:v,reason:r.reason});render()}).catch(x=>toast(x.message||'Could not save'));else render()};
 const chk=()=>{saveSession();$('run').disabled=!(S.P.length&&S.B.length);[['s2b',S.P.length],['spr',S.B.length],['ssr',(S.SR||[]).length],['swk',!!S.baseBuf]].forEach(([id,ok])=>{const c=$(id).closest&&$(id).closest('.card');if(c)c.classList.toggle('done',!!ok)})};
 $('f2b').onchange=async e=>{const f=e.target.files[0];if(!f)return;busy(1,'Reading GSTR-2B…');try{const n=await load2B(f);await lockGuard();await applyPrb();if(n){logImp('GSTR-2B',n);markImported()}$('s2b').innerHTML=n?`<b>${n}</b> documents read · ${esc(S.meta.name)} · ${esc(S.meta.gstin)} · ${esc(S.meta.period)}`:'No B2B rows found. Is this a GSTR-2B Excel?'}catch(x){S.P=[];$('s2b').textContent='Could not use this file. '+(x.message||'')}await applyPrb();busy(0);chk()};
@@ -830,7 +830,7 @@ function itcReviewBlock(){
  const perm=S.rows.filter(r=>cat(r)==='perm'),reclaims=S.rows.filter(r=>!!r.reclaim),rcm=S.rows.filter(r=>cat(r)==='rcm');
  const cards=[['Match exceptions',held.length+books.length+portal.length],['Permanent / blocked',perm.length],['Reclaims identified',reclaims.length],['RCM invoices',rcm.length]];
  const open=held.length+books.length+portal.length;
- return `<div class="card" style="margin-top:14px"><h2>ITC review before 3B workings</h2><p>${open?'Review the open exceptions below before finalising the return.':'No unresolved match exceptions are currently flagged.'} This is a review aid only; it does not change remarks or calculate ITC eligibility automatically.</p><div class="grid g4">${cards.map(([n,v])=>`<div class="card kpi"><small>${n}</small><div class="v">${v}</div></div>`).join('')}</div><div class="hint">${held.length?'Held / mismatch rows: '+held.length+'. ':''}${books.length?'Invoices in books but not in 2B: '+books.length+'. ':''}${portal.length?'Invoices in 2B but not in books: '+portal.length+'. ':''}${perm.length?'Permanent reversal / ineligible rows: '+perm.length+'. ':''}${reclaims.length?'Earlier reversals identified for reclaim: '+reclaims.length+'. ':''}${rcm.length?'RCM rows must be checked separately in RCM workings.':''}</div></div>`;
+ return `<div class="card" style="margin-top:14px"><h2>ITC review before 3B workings</h2><p>${open?'Review the open exceptions in the Reconciliation table before finalising the return.':'No unresolved match exceptions are currently flagged.'} This is a review aid only; it does not change remarks or calculate ITC eligibility automatically.</p><div class="grid g4">${cards.map(([n,v])=>`<div class="card kpi"><small>${n}</small><div class="v">${v}</div></div>`).join('')}</div><div class="hint">${held.length?'Held / mismatch rows: '+held.length+'. ':''}${books.length?'Invoices in books but not in 2B: '+books.length+'. ':''}${portal.length?'Invoices in 2B but not in books: '+portal.length+'. ':''}${perm.length?'Permanent reversal / ineligible rows: '+perm.length+'. ':''}${reclaims.length?'Earlier reversals identified for reclaim: '+reclaims.length+'. ':''}${rcm.length?'RCM rows must be checked separately in RCM workings.':''}</div></div>`;
 }
 function t4Block(){
  const z=()=>[0,0,0,0],A={claim:z(),perm:z(),temp:z(),rcm:z(),recl:z()},add=(a,t)=>t.forEach((v,i)=>a[i]+=v);
@@ -1063,7 +1063,7 @@ async function readWk(buf){
 async function openMonth(rec){
  if(!rec.snap){finalView(rec);return}
  S.ro=!!rec.locked;await loadMaster(true);const q=rec.snap;S.P=q.P;S.B=q.B;S.SR=q.SR;S.G1T=q.G1T;S.rows=q.rows;S.meta=q.meta;S.notes=q.notes;S.sales=q.sales;S.man=q.man||{};S.G1=[];Object.entries(q.inp).forEach(([k,v])=>$(k).value=v);
- await autoBase(mIdx(rec.mon));(S.cum||[]).forEach(c=>c.used=0);S.rows.forEach(r=>{if(r.reclaim){const h=(S.cum||[]).find(c=>c.row===r.reclaim.row);if(h)h.used=1}});
+ await autoBase(mIdx(rec.mon));(S.cum||[]).forEach(c=>c.used=0);S.rows.forEach(r=>{if(r.reclaim){const h=(S.cum||[]).find(c=>c.row===r.reclaim.row);if(h)h.used=1}r.suggestion=itcAdvice(r)});
  if(!S.ro)applyRows();filt='All';render();go(2)}
 function finalView(rec){
  go(2);const s=rec.sum,L=[['Sales taxable value',null,s.sales.tx],['Output tax',s.sales],['Permanent reversals B(1)',s.b1],['Temporary reversals B(2)',s.b2],['Net ITC claimed',s.net],['Credit ledger debits',s.led],['Cash paid',s.cash]];
@@ -2252,7 +2252,7 @@ function applyRow(r,fy){
  const h=blockHit(r.p.name);
  if(h&&!(UM.map['x|'+r.p.gstin])&&AUTO_REM.includes(r.remark)){r.remark='ITC blocked u/s 17(5)';r.reason='Supplier name matches “'+h.word+'” ('+h.rule+')';r.auto='17(5)'}
  return r}
-function applyRows(){S.rows.forEach(r=>applyRow(r,S.meta.fy||S.fy))}
+function applyRows(){S.rows.forEach(r=>{applyRow(r,S.meta.fy||S.fy);r.suggestion=itcAdvice(r)})}
 const curPer=()=>{const mon=FYM[mIdx($('mon').value)];return mon?{fy:(S.meta&&S.meta.fy)||S.fy,mon}:null};
 const curAdj=()=>{const p=curPer();return p&&UM.cid===S.client?UM.adj.filter(a=>a.to.fy===p.fy&&a.to.mon===p.mon):[]};
 // effect of a filed-month change on the open month
