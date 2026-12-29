@@ -664,7 +664,7 @@ async function renderStaffWork(){
   if(isAdmin){
    const now=new Date(),fy=fyNow(),mon=FYM[(now.getMonth()+9)%12];
    const currentFy=fyNow(),currentFyStart=Number(currentFy.slice(0,4));
-   const fyOpts=Array.from({length:currentFyStart-2016+2},(_,i)=>{const y=currentFyStart+1-i;return y+'-'+String(y+1).slice(-2)});
+   const fyOpts=Array.from({length:currentFyStart-2017+2},(_,i)=>{const y=currentFyStart+1-i;return y+'-'+String(y+1).slice(-2)});
    const staffOpts=users.map(u=>'<option value="'+escHtml(u.user_id)+'">'+escHtml((u.name||u.email)+' · '+u.email)+'</option>').join('');
    const clientOpts=clients.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+escHtml(c.id)+'">'+escHtml(c.name)+' · '+escHtml(c.gstin||'')+'</option>').join('');
    const summary=users.map(u=>{const mine=rows.filter(a=>a.assigned_user_id===u.user_id),open=mine.filter(a=>a.task_status!=='Filed').length;return'<div class="card"><b>'+escHtml(u.name||u.email)+'</b><div class="big">'+open+'</div><small>Open tasks · '+mine.length+' total</small></div>'}).join('');
