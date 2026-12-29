@@ -227,6 +227,9 @@ th{font-weight:500;letter-spacing:.04em}
 .trk{margin-top:18px}.trk .btn{margin:0 0 8px;padding:4px 10px;max-width:100%;text-align:left}
 .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .tile{aspect-ratio:1.15;border-radius:6px;display:grid;place-items:center;font-size:10.5px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--mu)}
+.pcq{padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;min-width:220px}
+.pcn{background:none;border:0;padding:0;color:var(--tx);font:inherit;font-weight:600;cursor:pointer;text-align:left}.pcn::before{content:'▸ ';color:var(--mu)}.pcn[aria-expanded=true]::before{content:'▾ '}
+.pcts{display:flex;flex-wrap:wrap;gap:12px}.pct{display:grid;gap:6px;justify-items:start;min-width:220px;padding:14px;border:1px solid var(--bd);border-left:3px solid var(--c);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;text-align:left;cursor:pointer}.pct:hover{filter:brightness(1.15)}.pct small{color:var(--mu)}.pct em{font-style:normal;font-size:12.5px;color:var(--link)}
 .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mu)}.key span{display:flex;align-items:center;gap:5px}.key i{width:13px;height:13px;border-radius:4px}
 @media (max-width:1320px){.sym{grid-template-columns:repeat(2,minmax(0,1fr))}.sym .side{grid-column:span 2}.sym .side .stats{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:900px){#top{position:static;gap:12px;padding:0 14px}#top .brand{width:auto;flex:none}#top .brand span,#top nav,#top .fb{display:none}
@@ -1073,21 +1076,15 @@ async function renderHome(){
  $('home').querySelectorAll('[data-viewdoc]').forEach(b=>b.onclick=async()=>{const m=allM.find(x=>x.client===b.dataset.client&&x.fy===S.fy&&x.mon===b.dataset.mon),doc=m&&m.filedDocs&&m.filedDocs[b.dataset.viewdoc];await downloadFiledReturn(b.dataset.client,doc)});
  wireHome(cl,ms);updateFlags();navSync(S.view||0)}
 
-async function renderPracticeControl(){
- const pcRatio=(a,b)=>b>0?Math.max(0,Math.min(100,100*a/b)):0;
- const pcStat=(ic,label,val,pct,note,g)=>`<div class="stat${g?' g':''}"><header><i>${ic}</i>${label}</header><strong>${val}</strong><div class="meter"><b style="width:${pct}%"></b></div><em>${note}</em></div>`;
- const cl=(await DB.all('clients')).sort((a,b)=>a.name.localeCompare(b.name));
- const allM=await DB.all('months');
- const now=new Date();
- // Practice Control applies from the January 2027 filing month (December 2026 return period) onwards.
+// Practice Control applies from the January 2027 filing month (December 2026 filing period) onwards.
+function pcData(cl,allM,now){
  const periods=[];
  for(let ry=2026,rm=11;;){
   const due1=new Date(ry,rm+1,11,23,59,59),due3=new Date(ry,rm+1,20,23,59,59),fy=rm<3?ry-1:ry;
-  periods.push({returnMon:FYM[(rm+9)%12],returnFy:fy+'-'+String(fy+1).slice(2),filingMon:FYM[(rm+10)%12],filingYear:due1.getFullYear(),due1,due3});
+  periods.push({returnMon:FYM[(rm+9)%12],returnFy:fy+'-'+String(fy+1).slice(2),year:ry,filingMon:FYM[(rm+10)%12],filingYear:due1.getFullYear(),due1,due3});
   if(now<=due3)break;
   if(++rm>11){rm=0;ry++}
  }
- const next=periods[periods.length-1];
  const monthRecord=(clientId,p)=>allM.find(m=>m.client===clientId&&m.fy===p.returnFy&&m.mon===p.returnMon);
  const docFiled=(m,type)=>!!(m&&m.filedDocs&&m.filedDocs[type]);
  const overdueList=[];let filedCount=0;
@@ -1095,31 +1092,68 @@ async function renderPracticeControl(){
   const m=monthRecord(c.id,p);
   [['gstr1','GSTR-1',p.due1],['gstr3b','GSTR-3B',p.due3]].forEach(([type,label,due])=>{
    if(docFiled(m,type))filedCount++;
-   else if(now>due)overdueList.push({...p,client:c,type,label,due,days:Math.ceil((now-due)/86400000)});
+   else if(now>due)overdueList.push({p,client:c,type,label,days:Math.ceil((now-due)/86400000)});
   });
  }));
+ return{periods,next:periods[periods.length-1],monthRecord,overdueList,filedCount};
+}
+
+// admins are alerted once a day (again if the list grows) while any return is past its due date
+async function overdueAlert(){
+ try{if(!S.admin||!SB.sess||!$('gate').hidden||!$('delm').hidden)return;
+  const cl=await DB.all('clients'),{overdueList}=pcData(cl,await DB.all('months'),new Date());
+  if(!overdueList.length||!$('delm').hidden)return;
+  const day=new Date().toDateString(),seen=(lsg('gr_od_alert')||'').split('|');
+  if(seen[0]===day&&+seen[1]>=overdueList.length)return;
+  const rows=overdueList.sort((a,b)=>b.days-a.days).map(x=>`<tr><td>${esc(x.client.name)}</td><td>${x.label}</td><td>${x.p.returnMon} ${x.p.year}</td><td>${x.days} day${x.days===1?'':'s'}</td></tr>`).join('');
+  $('delm').hidden=false;$('delp').style.maxWidth='620px';
+  $('delp').innerHTML=`<h2>⚠ ${overdueList.length} return${overdueList.length===1?'':'s'} not filed by the due date</h2><div class="tw" style="max-height:50vh"><table><thead><tr><th>Client</th><th>Return</th><th>Filing period</th><th>Overdue</th></tr></thead><tbody>${rows}</tbody></table></div><p><button class="btn p" id="odgo">Open Practice Control</button> <button class="btn" id="odx">Dismiss</button></p>`;
+  const done=()=>{lss('gr_od_alert',day+'|'+overdueList.length);closeDel()};
+  $('odx').onclick=done;$('odgo').onclick=()=>{done();go(12)};
+ }catch(e){console.warn(e)}
+}
+setInterval(overdueAlert,60000);
+
+async function renderPracticeControl(){
+ const pcRatio=(a,b)=>b>0?Math.max(0,Math.min(100,100*a/b)):0;
+ const pcStat=(ic,label,val,pct,note,g)=>`<div class="stat${g?' g':''}"><header><i>${ic}</i>${label}</header><strong>${val}</strong><div class="meter"><b style="width:${pct}%"></b></div><em>${note}</em></div>`;
+ const cl=(await DB.all('clients')).sort((a,b)=>a.name.localeCompare(b.name));
+ const allM=await DB.all('months');
+ const now=new Date();
+ const {periods,next,monthRecord,overdueList,filedCount}=pcData(cl,allM,now);
  const totalReturns=cl.length*2*periods.length,longCount=overdueList.filter(x=>x.days>30).length;
- const uploadBtn=(type,c,p)=>'<button class="btn" data-filedoc="'+type+'" data-client="'+esc(c.id)+'" data-mon="'+p.returnMon+'" data-fy="'+p.returnFy+'">Upload filed PDF</button>';
- const scheduleRows=cl.map(c=>{
-  const m=monthRecord(c.id,next),d=m&&m.filedDocs||{};
-  const cell=(type,due,day)=>{
-   const dueText='<small style="display:block;color:var(--mu)">Due '+day+'-'+next.filingMon.slice(0,3)+'-'+next.filingYear+'</small>';
-   if(d[type])return '<span class="bd" style="--c:#22a559">Filed · '+esc(d[type].arn)+'</span>'+dueText+'<button class="btn" data-viewdoc="'+type+'" data-client="'+esc(c.id)+'" data-mon="'+next.returnMon+'" data-fy="'+next.returnFy+'">View PDF</button>';
-   if(now>due)return '<span class="bd" style="--c:#e5484d">Overdue</span>'+dueText+'<small style="display:block;color:var(--mu)">Moved to Overdue returns below</small>';
-   return '<span class="bd" style="--c:#e0a800">To be filed</span>'+dueText+uploadBtn(type,c,next);
-  };
-  return `<tr><td><b>${next.filingMon} ${next.filingYear}</b><small style="display:block;color:var(--mu)">Return period: ${next.returnMon} ${next.returnFy}</small></td><td>${esc(c.name)}</td><td>${cell('gstr1',next.due1,11)}</td><td>${cell('gstr3b',next.due3,20)}</td></tr>`;
- });
- const overdueRows=overdueList.sort((a,b)=>b.days-a.days).map(x=>`<tr style="background:rgba(229,72,77,.08)"><td><b>${esc(x.client.name)}</b></td><td>${x.label}</td><td>${x.returnMon} ${x.returnFy}</td><td>${x.filingMon} ${x.filingYear}</td><td><span class="bd" style="--c:#e5484d">${x.days>30?'Long pending · ':''}${x.days} day${x.days===1?'':'s'} overdue</span></td><td>${uploadBtn(x.type,x.client,x)}</td></tr>`).join('');
+ S.pcOpen=S.pcOpen||new Set();
+ const state=(c,p,type)=>{
+  const m=monthRecord(c.id,p),doc=m&&m.filedDocs&&m.filedDocs[type],due=type==='gstr1'?p.due1:p.due3,days=Math.ceil((now-due)/86400000);
+  if(doc)return{doc,due,col:'#22a559',text:'Filed'};
+  if(now>due)return{due,col:'#e5484d',text:(days>30?'Long pending · ':'')+days+' day'+(days===1?'':'s')+' overdue'};
+  return{due,col:'#e0a800',text:'To be filed'};
+ };
+ const badge=x=>'<span class="bd" style="--c:'+x.col+'">'+x.text+'</span>';
+ const tile=(c,p,type,label)=>{
+  const x=state(c,p,type);
+  return `<button type="button" class="pct" style="--c:${x.col}" data-${x.doc?'viewdoc':'filedoc'}="${type}" data-client="${esc(c.id)}" data-mon="${p.returnMon}" data-fy="${p.returnFy}"><b>${label}</b>${badge(x)}<small>Due ${x.due.getDate()}-${p.filingMon.slice(0,3)}-${p.filingYear}${x.doc?' · ARN '+esc(x.doc.arn):''}</small><em>${x.doc?'View filed PDF':'Upload filed PDF'}</em></button>`;
+ };
+ const rows=(c,p,group)=>{
+  const key=group+'|'+c.id+'|'+p.returnFy+'|'+p.returnMon,open=S.pcOpen.has(key),name=esc(c.name.toLowerCase()),period=p.returnMon+' '+p.year;
+  return `<tr data-name="${name}"><td><button type="button" class="pcn" data-open="${esc(key)}" aria-expanded="${open}">${esc(c.name)}</button></td><td>${period}</td><td>${badge(state(c,p,'gstr1'))}</td><td>${badge(state(c,p,'gstr3b'))}</td></tr><tr data-name="${name}" data-detail="${esc(key)}"${open?'':' hidden'}><td colspan="4"><p class="hint">Filing period: <b>${period}</b></p><div class="pcts">${tile(c,p,'gstr1','GSTR-1')}${tile(c,p,'gstr3b','GSTR-3B')}</div></td></tr>`;
+ };
+ const scheduleRows=cl.map(c=>rows(c,next,'next'));
+ const late=new Map();overdueList.sort((a,b)=>b.days-a.days).forEach(x=>late.set(x.client.id+'|'+x.p.returnFy+'|'+x.p.returnMon,x));
+ const overdueRows=[...late.values()].map(x=>rows(x.client,x.p,'late')).join('');
  const practicePanel=`<div class="card s12"><div class="hd"><h2>Practice Control Dashboard</h2><span class="tag2">From January 2027 filing</span></div><div class="stats">
  ${pcStat('▣','Total clients',String(cl.length),100,'Active clients',1)}
  ${pcStat('✓','Filed returns',String(filedCount),pcRatio(filedCount,totalReturns),String(totalReturns-filedCount)+' returns not yet marked filed',1)}
  ${pcStat('!','Overdue returns',String(overdueList.length),pcRatio(overdueList.length,totalReturns),longCount+' more than 30 days past due',0)}
- ${pcStat('◷','Next filing month',next.filingMon.slice(0,3)+' '+next.filingYear,100,'Return period: '+next.returnMon+' '+next.returnFy,0)}
- </div><p class="hint">Returns are shown in the month they are due to be filed. Example: December return period appears under January filing. Overdue items are listed separately below.</p></div>`;
- const docs=`<div class="card s12"><div class="hd"><h2>Month-wise filing schedule</h2><small>Next filing month · ${next.filingMon} ${next.filingYear}</small></div><div class="tw"><table><thead><tr><th>Filing month / return period</th><th>Client</th><th>GSTR-1</th><th>GSTR-3B</th></tr></thead><tbody>${scheduleRows.join('')||'<tr><td colspan="4">No clients yet.</td></tr>'}</tbody></table></div></div>
- <div class="card s12"><div class="hd"><h2>Overdue returns</h2><span class="bd" style="--c:#e5484d">${overdueList.length} overdue</span></div><div class="tw"><table><thead><tr><th>Client</th><th>Return</th><th>Return period</th><th>Filing month</th><th>Pending status</th><th></th></tr></thead><tbody>${overdueRows||'<tr><td colspan="6">No overdue returns.</td></tr>'}</tbody></table></div><p class="hint">A return appears here once its due date has passed, and is marked long pending after more than 30 days. GSTR-1 due date is the 11th and GSTR-3B due date is the 20th of the following month.</p></div>`;
+ ${pcStat('◷','Filing period',next.returnMon.slice(0,3)+' '+next.year,100,'To be filed in '+next.filingMon+' '+next.filingYear,0)}
+ </div><p class="hint">Click a client name to see its GSTR-1 and GSTR-3B and to upload the filed PDFs.</p></div>`;
+ const head='<thead><tr><th>Client</th><th>Filing period</th><th>GSTR-1</th><th>GSTR-3B</th></tr></thead>';
+ const docs=`<div class="card s12"><div class="hd"><h2>Filing schedule</h2><input type="search" id="pcq" class="pcq" placeholder="Search client" aria-label="Search client" value="${esc(S.pcq||'')}"></div><div class="tw"><table>${head}<tbody>${scheduleRows.join('')||'<tr><td colspan="4">No clients yet.</td></tr>'}</tbody></table></div></div>
+ <div class="card s12"><div class="hd"><h2>Overdue returns</h2><span class="bd" style="--c:#e5484d">${overdueList.length} overdue</span></div><div class="tw"><table>${head}<tbody>${overdueRows||'<tr><td colspan="4">No overdue returns.</td></tr>'}</tbody></table></div><p class="hint">A return appears here once its due date has passed, and is marked long pending after more than 30 days. GSTR-1 due date is the 11th and GSTR-3B due date is the 20th of the following month.</p></div>`;
  $('practice').innerHTML=`<div class="bar"><span class="hint">Practice-wide monthly filing tracker</span></div>`+practicePanel+docs;
+ const search=()=>{const q=(S.pcq||'').trim().toLowerCase();$('practice').querySelectorAll('tr[data-name]').forEach(r=>r.hidden=!r.dataset.name.includes(q)||!!r.dataset.detail&&!S.pcOpen.has(r.dataset.detail))};
+ $('practice').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const k=b.dataset.open;S.pcOpen.has(k)?S.pcOpen.delete(k):S.pcOpen.add(k);b.setAttribute('aria-expanded',S.pcOpen.has(k));search()});
+ $('pcq').oninput=e=>{S.pcq=e.target.value;search()};search();
  $('practice').querySelectorAll('[data-filedoc]').forEach(b=>b.onclick=()=>{resetSession();S.client=b.dataset.client;lss('gr_client',S.client);S.cur=cl.find(c=>c.id===S.client);uploadFiledReturn(b.dataset.filedoc,b.dataset.mon,b.dataset.fy)});
  $('practice').querySelectorAll('[data-viewdoc]').forEach(b=>b.onclick=async()=>{const m=allM.find(x=>x.client===b.dataset.client&&x.fy===b.dataset.fy&&x.mon===b.dataset.mon),doc=m&&m.filedDocs&&m.filedDocs[b.dataset.viewdoc];await downloadFiledReturn(b.dataset.client,doc)});
 }
@@ -2458,7 +2492,7 @@ const sbRpc=(fn,args)=>sbApi('rpc/'+fn,{method:'POST',body:JSON.stringify(args||
 // main admin and approvers only: the database refuses these calls for everyone else
 async function sbAdminButton(){let list,del=[];try{list=await sbRpc('access_requests')}catch(e){console.warn(e);S.admin=false;$('navadm').style.display='none';return}
  try{del=await sbRpc('client_deletion_requests')}catch(e){console.warn('Client deletion migration is not available yet',e)}
- S.admin=true;$('navadm').style.display='';
+ S.admin=true;$('navadm').style.display='';overdueAlert();
  let b=$('sba');if(!b){b=document.createElement('button');b.id='sba';b.className='btn';b.type='button';b.style.whiteSpace='nowrap';$('sbu').parentNode.insertBefore(b,$('sbu'))}
  const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers();
  let d=$('sbd');if(!d){d=document.createElement('button');d.id='sbd';d.className='btn';d.type='button';d.style.whiteSpace='nowrap';b.parentNode.insertBefore(d,b.nextSibling)}

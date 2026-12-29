@@ -258,3 +258,5 @@ General safeguards:
 - The filing schedule shows only the next filing month. It moves forward once the GSTR-3B due date (20th) has passed.
 - An unfiled return moves to Overdue returns once its due date passes; after 30 days it is marked long pending.
 - Assumes monthly filers. QRMP is not handled.
+- Practice Control has a client search. Clicking a client name opens its GSTR-1 and GSTR-3B tiles for upload or viewing.
+- Admins get an in-app alert once a day (again if the list grows) while returns are past due. No email is sent.
