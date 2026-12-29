@@ -260,3 +260,16 @@ General safeguards:
 - Assumes monthly filers. QRMP is not handled.
 - Practice Control has a client search. Clicking a client name opens its GSTR-1 and GSTR-3B tiles for upload or viewing.
 - Admins get an in-app alert once a day (again if the list grows) while returns are past due. No email is sent.
+
+## Staff-wise allocation (feature branch prepared 29-Dec-2026)
+
+- Feature branch: `staff-wise-work-allocation` (not merged to production).
+- New sidebar workspace: **Staff Allocation** for Admins; **My Work** for staff.
+- Admins/Approvers can assign both GSTR-1 and GSTR-3B together or assign either return separately, by client and financial-year/return-month. They can reassign or unassign work and view staff workload.
+- Staff see only their own assigned tasks and can update progress: Assigned, In Progress, Awaiting Review, or Filed.
+- The app uses a dedicated `public.staff_allocations` table and RPC functions rather than storing assignments in the general `records` metadata store.
+- New migration: `supabase_staff_allocation.sql`. Run it in Supabase SQL Editor **after** `supabase_approval.sql`, `supabase_approvers.sql`, and `supabase_client_deletion.sql`.
+- The migration adds restrictive RLS policies for shared client/month/meta records and the private `gst-files` Storage bucket. Staff can read only clients assigned to them, their assigned client-period data, and files belonging to those clients. It also limits staff deletion requests to clients allocated to them.
+- The staff-allocation SQL migration has not been run against the live Supabase project. Live RLS, Storage, and multi-user testing remains required before production use.
+- JavaScript syntax was checked after the app changes. Browser testing and live Supabase verification have not been performed.
+- Do not merge to `main` until the user has reviewed the PR, run the migration, and confirmed the test accounts/role behaviour.
