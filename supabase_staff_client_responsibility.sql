@@ -195,3 +195,48 @@ revoke execute on function public.staff_set_client_responsibility(text,uuid,date
 grant execute on function public.staff_set_client_responsibility(text,uuid,date),
  public.staff_set_monthly_substitute(text,text,text,text,uuid),
  public.staff_list_client_responsibilities() to authenticated;
+
+-- Ensure future task rows inherit the client owner or the applicable month substitute.
+create or replace function public.staff_apply_effective_task_assignee()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare effective_user uuid;
+begin
+ select coalesce(s.substitute_user_id,r.primary_user_id) into effective_user
+ from (select 1) seed
+ left join public.staff_client_responsibilities r on r.client_id=new.client_id
+ left join public.staff_monthly_substitutes s on s.client_id=new.client_id
+   and s.financial_year=new.financial_year
+   and lower(s.return_month)=lower(new.return_month)
+   and s.return_type=new.return_type;
+ if effective_user is not null then new.assigned_user_id:=effective_user; end if;
+ return new;
+end $$;
+drop trigger if exists staff_apply_effective_task_assignee on public.staff_allocations;
+create trigger staff_apply_effective_task_assignee
+ before insert or update of client_id,financial_year,return_month,return_type,assigned_user_id
+ on public.staff_allocations
+ for each row execute function public.staff_apply_effective_task_assignee();
+
+-- Reassignment of the primary owner must not overwrite any month-specific substitute.
+update public.staff_allocations a set assigned_user_id=coalesce(
+ (select s.substitute_user_id from public.staff_monthly_substitutes s
+  where s.client_id=a.client_id and s.financial_year=a.financial_year
+    and lower(s.return_month)=lower(a.return_month) and s.return_type=a.return_type),
+ (select r.primary_user_id from public.staff_client_responsibilities r where r.client_id=a.client_id),
+ a.assigned_user_id)
+where exists(select 1 from public.staff_client_responsibilities r where r.client_id=a.client_id);
+
+create or replace function public.staff_can_access_meta(target_key text)
+returns boolean language plpgsql stable security definer set search_path = ''
+as $$
+declare p text[]:=string_to_array(target_key,'|');
+begin
+ if not public.is_app_user() then return false; end if;
+ if public.is_app_approver() then return true; end if;
+ if not public.staff_access_enforced() then return true; end if;
+ if p[1] in ('settings','cmap') then return true; end if;
+ if p[1]='f3b' and array_length(p,1)>=4 then return public.staff_can_access_month(p[2]||'|'||p[3]||'|'||p[4]); end if;
+ if p[1] in ('gz','g9','uid','adj','rrl','crs','ctlIgnored') and array_length(p,1)>=2 then return public.staff_can_access_client(p[2]); end if;
+ return false;
+end $$;
