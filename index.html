@@ -655,6 +655,7 @@ async function renderStaffWork(){
   const rows=await sbRpc('staff_list_allocations');
   const users=isAdmin?await sbRpc('staff_list_users'):[];
   const clients=isAdmin?await DB.all('clients'):[];
+  const accessRestricted=await sbRpc('staff_access_enforced')===true;
   const statusOptions=['Assigned','In Progress','Awaiting Review','Filed'];
   const escHtml=x=>esc(String(x==null?'':x));
   const badge=x=>'<span class="bd" style="--c:'+(x==='Filed'?'#22a559':x==='Awaiting Review'?'#d97706':'#6b75e8')+'">'+escHtml(x)+'</span>';
@@ -665,7 +666,9 @@ async function renderStaffWork(){
    const staffOpts=users.map(u=>'<option value="'+escHtml(u.user_id)+'">'+escHtml((u.name||u.email)+' · '+u.email)+'</option>').join('');
    const clientOpts=clients.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+escHtml(c.id)+'">'+escHtml(c.name)+' · '+escHtml(c.gstin||'')+'</option>').join('');
    const summary=users.map(u=>{const mine=rows.filter(a=>a.assigned_user_id===u.user_id),open=mine.filter(a=>a.task_status!=='Filed').length;return'<div class="card"><b>'+escHtml(u.name||u.email)+'</b><div class="big">'+open+'</div><small>Open tasks · '+mine.length+' total</small></div>'}).join('');
-   box.innerHTML='<div class="card"><h2>Staff Allocation</h2><p>Assign a client and return period to one staff member. Choose both returns together or allocate GSTR-1 and GSTR-3B separately.</p><div class="bar"><select id="sa-client">'+clientOpts+'</select><select id="sa-fy">'+fyOpts.map(x=>'<option'+(x===fy?' selected':'')+'>'+x+'</option>').join('')+'</select><select id="sa-month">'+FYM.map(x=>'<option'+(x===mon?' selected':'')+'>'+x+'</option>').join('')+'</select><select id="sa-scope"><option value="both">Both GSTR-1 &amp; GSTR-3B</option><option value="gstr1">GSTR-1 only</option><option value="gstr3b">GSTR-3B only</option></select><select id="sa-user"><option value="">Unassign selected return(s)</option>'+staffOpts+'</select><button class="btn p" id="sa-save">Save allocation</button></div><p class="hint">Reassigning a task moves it to the selected staff member. Staff can update progress from My Work.</p></div><div class="grid" style="margin:16px 0">'+(summary||'<div class="card">No approved staff accounts found.</div>')+'</div><div class="card"><h2>All allocated work</h2>'+table(rows,true)+'</div>';
+   const securityPanel=accessRestricted?'<div class="card"><h2>Client access restrictions are ON</h2><p>Staff can access only their allocated clients and assigned return periods.</p><button class="btn" id="sa-access-toggle">Disable staff-only access</button></div>':'<div class="card"><h2>Client access restrictions are OFF</h2><p>All approved users still have the existing shared-data access. Complete the allocations before enabling staff-only access.</p><button class="btn p" id="sa-access-toggle">Enable staff-only access</button></div>';
+   box.innerHTML=securityPanel+'<div class="card"><h2>Staff Allocation</h2><p>Assign a client and return period to one staff member. Choose both returns together or allocate GSTR-1 and GSTR-3B separately.</p><div class="bar"><select id="sa-client">'+clientOpts+'</select><select id="sa-fy">'+fyOpts.map(x=>'<option'+(x===fy?' selected':'')+'>'+x+'</option>').join('')+'</select><select id="sa-month">'+FYM.map(x=>'<option'+(x===mon?' selected':'')+'>'+x+'</option>').join('')+'</select><select id="sa-scope"><option value="both">Both GSTR-1 &amp; GSTR-3B</option><option value="gstr1">GSTR-1 only</option><option value="gstr3b">GSTR-3B only</option></select><select id="sa-user"><option value="">Unassign selected return(s)</option>'+staffOpts+'</select><button class="btn p" id="sa-save">Save allocation</button></div><p class="hint">Reassigning a task moves it to the selected staff member. Staff can update progress from My Work.</p></div><div class="grid" style="margin:16px 0">'+(summary||'<div class="card">No approved staff accounts found.</div>')+'</div><div class="card"><h2>All allocated work</h2>'+table(rows,true)+'</div>';
+   $('sa-access-toggle').onclick=async()=>{const enable=!accessRestricted;if(!confirm(enable?'Enable staff-only access? Every staff member will immediately lose access to clients and return periods that are not allocated to them. Make sure all required work has been assigned.':'Disable staff-only access? All approved users will regain access to the shared client data.'))return;try{await sbRpc('staff_set_access_restricted',{target_enabled:enable});toast(enable?'Staff-only access enabled':'Shared access restored');await renderStaffWork()}catch(e){toast('Could not change access mode: '+e.message)}};
    $('sa-save').onclick=async()=>{const cid=$('sa-client').value,fy=$('sa-fy').value,month=$('sa-month').value,scope=$('sa-scope').value,user=$('sa-user').value||null;if(!cid){toast('Select a client');return}const types=scope==='both'?['gstr1','gstr3b']:[scope];const c=clients.find(x=>x.id===cid);try{await sbRpc('staff_set_allocation',{target_client:cid,target_fy:fy,target_month:month,target_return:scope,target_user:user});if(c)await logAudit('edit',c,fy,month,types.length,(user?'Allocated ':'Unassigned ')+types.join(' and ')+' '+(user?'to '+(users.find(x=>x.user_id===user)?.email||'staff'):'from staff'));toast('Allocation saved');await renderStaffWork()}catch(e){toast('Could not save allocation: '+e.message)}};
    box.querySelectorAll('[data-unassign]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this staff allocation?'))return;try{await sbRpc('staff_set_allocation',{target_client:b.dataset.unassign,target_fy:b.dataset.fy,target_month:b.dataset.month,target_return:b.dataset.type,target_user:null});toast('Allocation removed');await renderStaffWork()}catch(e){toast(e.message)}});
   }else{
@@ -2706,6 +2709,7 @@ const libsReady=new Promise(r=>document.readyState==='loading'?addEventListener(
 let sbStaffScopeSig='';
 async function sbEnforceLocalScope(){
  if(await sbRpc('is_app_approver')===true){sbStaffScopeSig='admin';return;}
+ if(await sbRpc('staff_access_enforced')!==true){sbStaffScopeSig='unrestricted';return;}
  const allocations=await sbRpc('staff_list_allocations');
  sbStaffScopeSig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
  const visible=new Set(Object.keys(SB.revs).filter(k=>k.startsWith('clients|')).map(k=>k.slice(8)));
@@ -2730,6 +2734,10 @@ async function sbRefreshStaffScope(){
  if(await sbRpc('is_app_approver')===true){
   if(sbStaffScopeSig==='admin')return false;
   sbStaffScopeSig='admin';await sbPull();return true;
+ }
+ if(await sbRpc('staff_access_enforced')!==true){
+  if(sbStaffScopeSig==='unrestricted')return false;
+  await sbPull();await sbEnforceLocalScope();return true;
  }
  const allocations=await sbRpc('staff_list_allocations');
  const sig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
