@@ -2691,7 +2691,7 @@ function sbStartDeletionWatch(){
     if(S.client&&!visible){resetSession();S.client=null;S.cur=null;UM.cid=null;toast('Your client allocation or visibility has changed.');go(0)}
     else {await renderHome();if(S.view===13)await renderStaffWork()}
    }
-   if(S.admin)sbAdminButton();
+   if(S.admin||scopeChanged)sbAdminButton();
   }catch(e){console.warn('Deletion status refresh failed',e)}
   finally{sbDeletionWatchBusy=false}
  },15000);
