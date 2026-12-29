@@ -459,8 +459,8 @@ function itcAdvice(r){
  const x=r.p||r.b,inv=x&&x.no?' '+x.no:'';
  if(r.reclaim)return 'Earlier temporary reversal identified. Confirm the original reversal and reclaim conditions, then verify the re-availment period.';
  if(isRCM(r))return 'Review the reverse-charge liability and eligible ITC separately; keep this invoice in the RCM workings, not the ordinary ITC claim.';
- if(INEL.includes(r.remark))return 'Do not include in eligible ITC. Verify the ineligibility reason and report the reversal under the appropriate Table 4 head.';
  if(r.remark==='ITC blocked u/s 17(5)')return 'Verify the supplier and nature of supply against section 17(5). Do not claim unless the flag is demonstrably incorrect.';
+ if(INEL.includes(r.remark))return 'Do not include in eligible ITC. Verify the ineligibility reason and report the reversal under the appropriate Table 4 head.';
  if(r.type==='Amount Mismatch')return 'Compare taxable value and each tax head between the Purchase Register and GSTR-2B. Keep on hold until the difference is explained; do not silently overwrite either source.';
  if(r.type==='Date Mismatch')return 'Check the invoice date and GSTR-2B return period. Confirm whether the invoice belongs to this tax period or an earlier/later period before changing the remark.';
  if(r.type==='Probable Match')return 'Possible invoice match'+inv+'. Confirm GSTIN, invoice number, date and tax heads against the source documents before marking Matched.';
@@ -2323,7 +2323,8 @@ async function cumData(){
   const c=isRCM(r)?'rcm':b1Cat(r,e.remark),back=rec.get(r.p.gstin+'|'+nk(r.p.no));
   e.cat=c;e.state=c==='rcm'?'RCM':c==='perm'?'Permanent reversal':c==='temp'?(back?'Matched - Eligible (reclaimed '+back+')':'Temporary reversal'):'Net ITC available'});
  const histories=new Map();list.forEach(e=>{const k=e.uid+'|'+e.fy+'|'+e.mon;if(!histories.has(e.uid))histories.set(e.uid,new Map());histories.get(e.uid).set(k,{fy:e.fy,mon:e.mon,state:e.state})});
- histories.forEach((events,uid)=>{const a=[...events.values()].sort((x,y)=>perIdx(x.fy,x.mon)-perIdx(y.fy,y.mon));const line=(a.length>4?'… → ':'')+a.slice(-4).map(x=>x.mon.slice(0,3)+' '+x.fy+': '+x.state).join(' → ');list.filter(e=>e.uid===uid).forEach(e=>e.lifecycle=line)});
+ const lifecycleByUid=new Map();histories.forEach((events,uid)=>{const a=[...events.values()].sort((x,y)=>perIdx(x.fy,x.mon)-perIdx(y.fy,y.mon));lifecycleByUid.set(uid,(a.length>4?'… → ':'')+a.slice(-4).map(x=>x.mon.slice(0,3)+' '+x.fy+': '+x.state).join(' → '))});
+ list.forEach(e=>{e.lifecycle=lifecycleByUid.get(e.uid)||''});
  return list.sort((a,b)=>perIdx(a.fy,a.mon)-perIdx(b.fy,b.mon)||a.r.p.name.localeCompare(b.r.p.name))}
 var cf={q:'',s:'All'},cumCache=[],cumBusy=Promise.resolve();
 async function renderCum(){
