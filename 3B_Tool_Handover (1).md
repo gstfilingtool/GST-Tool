@@ -7,6 +7,14 @@
 **File:** `index.html` (2309 lines)
 **SHA-256:** `6443a1fba373dd28fa4b6155543baa05d2fc2a3c4d7df7d44c3a3577a928ff78`
 
+## Latest update: client deletion approval workflow (29 December 2026)
+- New migration: `supabase_client_deletion.sql`. Run once in Supabase SQL Editor **after** `supabase_approvers.sql`. It creates `client_deletion_requests`, request/list/approve/reject RPCs, and a restrictive visibility policy on `records`.
+- Any approved user can request deletion. The client is hidden immediately for the requester; other users retain visibility for 24 hours. Pending requests then hide the client and its related shared records from ordinary users. A 15-second refresh checks visibility while the app is open.
+- Main Admins and appointed Approvers can review requests from **Deletion requests**. Approval deletes the shared client, month and client-specific metadata records; rejection restores visibility. Database approval refuses deletion while any saved month is locked.
+- Approval also attempts to remove files from the `gst-files` bucket under the client's GSTIN/client-ID folder. This requires the current authenticated role to have Storage delete permission; a failure is surfaced after database deletion and needs follow-up cleanup.
+- Approver accounts can still read hidden records through the database policy so they can review/backup requests; the app hides them in the normal client lists. Ordinary users cannot read hidden records through the records REST endpoint.
+- **Not tested:** the migration on the real Supabase project, RLS against real accounts, storage delete permissions, 24-hour timing across live sessions, or deletion with real client data. Run the migration and test with a disposable client before using on production data.
+
 ## Latest update: menu, e-invoice warning, Help guide (28 December 2026)
 **Not pushed to GitHub yet.**
 - Menu headings 1. GSTR-1 and 2. GSTR-3B are bigger (`.sg.big`).
