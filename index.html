@@ -1058,7 +1058,7 @@ async function renderHome(){
  <div class="card s4" id="bars"></div>
  <div class="card s4"><div class="hd"><h2>Filing centre</h2></div><div class="qt"><button class="btn" data-q="g1">File GSTR-1</button><button class="btn" data-q="g3">File GSTR-3B</button><button class="btn" data-q="g9">View GSTR-9</button><button class="btn" data-q="bk">Backup data</button></div></div>
  <div class="card s4"><div class="hd"><h2>Recent activity</h2></div>${log}</div>
- <div class="card s12"><div class="hd"><h2>Month-wise overview</h2><small style="color:var(--mu)">Click a month for tax-head details</small></div><div class="tw"><table><thead><tr><th>Month</th><th>Status</th><th>Tag</th><th class="n">Output tax</th><th class="n">Net ITC</th><th class="n">Cash paid</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="hint">Months marked Draft use the tool’s own figures. Upload the final workings after filing, and those figures replace them.</div></div>
+ <div class="card s12"><div class="hd"><h2>Month-wise overview</h2><span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><small style="color:var(--mu)">Click a month for tax-head details</small>${tagRec.some(m=>m&&m.locked)?'<button class="btn" type="button" data-unlock-all>🔓 Unlock all</button>':''}</span></div><div class="tw"><table><thead><tr><th>Month</th><th>Status</th><th>Tag</th><th class="n">Output tax</th><th class="n">Net ITC</th><th class="n">Cash paid</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="hint">Months marked Draft use the tool’s own figures. Upload the final workings after filing, and those figures replace them.</div></div>
  <div class="card s6"><div class="hd"><h2>${esc(S.fy)} Summary</h2></div><div class="stats">${stats}</div></div>
  ${trackerHtml(cl,allM).replace('card side','card s6')}</div>`;
  drawTrend();drawBars();
@@ -1115,7 +1115,7 @@ function wireHome(cl,ms){
  if($('himp'))$('himp').onclick=()=>{if(!S.client)return needClient();$('ffin').click()};
  H.onchange=async e=>{const i=e.target.dataset.tag;if(i==null)return;const mon=FYM[+i],t=e.target.value,key=mkey(S.client,S.fy,mon),o=(await DB.get('months',key))||{key,client:S.client,fy:S.fy,mon};if(o.locked){toast('This month is locked');renderHome();return}
   await DB.put('months',{...o,tag:t,locked:t==='Filed'?true:!!o.locked,saved:Date.now()});logEdit('Status: '+tagOf(o)+' → '+t,'edit',S.fy,mon);if(t==='Filed')toast(mon+' marked Filed and locked (read-only)');renderHome()};
- H.onclick=async e=>{if(e.target.closest('select'))return;const sel=e.target.closest('[data-sel]');if(sel){resetSession();S.client=sel.dataset.sel;lss('gr_client',S.client);S.showAdd=false;renderHome();return}const b=e.target.closest('button');if(b&&b.dataset.unlock!=null){startUnlock(FYM[+b.dataset.unlock]);return}
+ H.onclick=async e=>{if(e.target.closest('select'))return;const sel=e.target.closest('[data-sel]');if(sel){resetSession();S.client=sel.dataset.sel;lss('gr_client',S.client);S.showAdd=false;renderHome();return}const b=e.target.closest('button');if(b&&b.dataset.unlock!=null){startUnlock(FYM[+b.dataset.unlock]);return}if(b&&b.hasAttribute('data-unlock-all')){startUnlockAll();return}
   if(b&&b.dataset.open!=null){const r=ms[+b.dataset.open];if(r)withBusy(()=>openMonth(r),'Opening '+r.mon+'…');return}
   if(b&&b.dataset.fin!=null){if(!S.client)return needClient();$('ffin').click();return}
   if(b&&b.dataset.dl!=null){const r=ms[+b.dataset.dl],buf=r.wkFinal||r.wkDraft;save(`3B_Workings_${r.mon}_${r.wkFinal?'FINAL':'draft'}.xlsx`,new Uint8Array(buf));return}
@@ -1279,6 +1279,25 @@ function tagCell(rec,i){const tg=tagOf(rec);
  if(rec&&rec.locked)return`<span class="bd" style="--c:${TCOL.Filed}">🔒 Filed</span> <button class="btn" data-unlock="${i}" style="padding:3px 9px">Unlock</button>`;
  const hasData=rec&&(rec.sum||rec.snap||rec.wkFinal);
  return`<select data-tag="${i}">${TAGS.filter(t=>t!=='Pending'||!hasData).map(t=>`<option${t===tg?' selected':''}>${t}</option>`).join('')}</select>`}
+async function startUnlockAll(){
+ const cur=S.cur;if(!cur)return;
+ const locked=(await DB.all('months')).filter(m=>m.client===S.client&&m.fy===S.fy&&m.locked);
+ if(!locked.length){toast('No Filed months to unlock in '+S.fy);return}
+ $('delm').hidden=false;
+ $('delp').innerHTML=`<h2>🔓 Unlock all months in ${esc(S.fy)}?</h2><p>This will unlock all <b>${locked.length} Filed month(s)</b> for <b>${esc(cur.name)}</b>. Each month can then be edited, re-imported or deleted. Every unlock will be recorded in the audit log.</p><label class="sw"><input type="checkbox" id="uka">I understand and want to unlock all ${locked.length} months.</label><button class="btn" id="dca">Cancel</button><button class="btn p" id="dna" disabled>Unlock all</button>`;
+ $('dca').onclick=closeDel;$('uka').onchange=e=>{$('dna').disabled=!e.target.checked};
+ $('dna').onclick=async()=>{
+  $('dna').disabled=true;$('dca').disabled=true;
+  let done=0;
+  try{
+   for(const rec of locked){
+    await DB.put('months',{...rec,locked:false,tag:(rec.sum||rec.snap)?'Reconciled':'Imported',saved:Date.now()});
+    await logAudit('unlock',cur,rec.fy,rec.mon,recCount(rec),'Month unlocked (was Filed)');done++;
+   }
+   closeDel();toast(done+' month(s) unlocked');await renderHome();
+  }catch(e){$('dna').disabled=false;$('dca').disabled=false;toast(done+' of '+locked.length+' months unlocked. '+e.message);await renderHome()}
+ };
+}
 async function startUnlock(mon){const cur=S.cur;if(!cur)return;const rec=await DB.get('months',mkey(S.client,S.fy,mon));if(!rec||!rec.locked){toast('This month is not locked');return}
  $('delm').hidden=false;$('delp').innerHTML=`<h2>🔓 Unlock ${mon} ${S.fy}?</h2><p>This month is <b>Filed</b> and read-only. Unlocking lets it be re-imported, edited or deleted. The unlock is recorded in the audit log.</p><label class="sw"><input type="checkbox" id="uk">I understand and want to unlock ${mon}.</label><button class="btn" id="dc">Cancel</button><button class="btn p" id="dn" disabled>Unlock month</button>`;
  $('dc').onclick=closeDel;$('uk').onchange=e=>{$('dn').disabled=!e.target.checked};
