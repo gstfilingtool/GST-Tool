@@ -252,7 +252,7 @@ General safeguards:
 
 ---
 
-## Practice Control rules (branch `practice-control-next-period`, pending approval)
+## Practice Control rules (merged to `main` with user approval, 29-Dec-2026)
 
 - Control starts with the January 2027 filing month (December 2026 return period). Earlier periods are not tracked.
 - The filing schedule shows only the next filing month. It moves forward once the GSTR-3B due date (20th) has passed.
