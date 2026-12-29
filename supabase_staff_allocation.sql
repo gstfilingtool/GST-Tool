@@ -251,6 +251,24 @@ grant execute on function public.staff_can_access_client(text),
   public.staff_set_allocation(text,text,text,text,uuid),
   public.staff_update_task_status(uuid,text) to authenticated;
 
+-- Remove obsolete allocations when an Admin approves deletion of a client.
+create or replace function public.staff_cleanup_deleted_client_allocations()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $
+begin
+  if old.store = 'clients' then
+    delete from public.staff_allocations where client_id = old.key;
+  end if;
+  return old;
+end
+$;
+
+drop trigger if exists staff_cleanup_client_allocations on public.records;
+create trigger staff_cleanup_client_allocations
+  after delete on public.records
+  for each row execute function public.staff_cleanup_deleted_client_allocations();
+
 -- Keep the portal bucket private; the app uses authenticated object requests.\nupdate storage.buckets set public = false where id = 'gst-files';\n\n-- Restrict filed-return and portal uploads to the GSTINs allocated to the signed-in staff.
 create or replace function public.staff_can_access_gst_file(object_name text)
 returns boolean
