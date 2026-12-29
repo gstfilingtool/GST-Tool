@@ -2753,28 +2753,26 @@ function sbStartDeletionWatch(){
 function sbNote(m,good){$('sbn')&&$('sbn').remove();const d=document.createElement('div');d.id='sbn';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:90;background:'+(good?'#14532d':'#7f1d1d')+';color:#fff;padding:14px 16px;border-radius:10px';d.textContent=m+' ';const b=document.createElement('button');b.className='btn';b.textContent='OK';b.onclick=()=>d.remove();d.appendChild(b);document.body.appendChild(d)}
 const libsReady=new Promise(r=>document.readyState==='loading'?addEventListener('DOMContentLoaded',r):r());
 let sbStaffScopeSig='';
+// Supabase RLS is the source of truth for staff visibility. sbPull() receives
+// only records the signed-in user is authorised to read and removes shared rows
+// that are no longer returned. Do not narrow that result again by task rows:
+// a primary client owner must retain every saved period, including periods
+// created before allocation and future periods without a task row yet.
+async function sbStaffScopeSignature(){
+ const allocations=await sbRpc('staff_list_allocations');
+ const clients=await sbApi('records?store=eq.clients&select=key,rev&order=key');
+ const taskSig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
+ const clientSig=(clients||[]).map(c=>[c.key,c.rev].join(':')).sort().join('|');
+ return taskSig+'#'+clientSig;
+}
 async function sbEnforceLocalScope(){
  if(await sbRpc('is_app_approver')===true){sbStaffScopeSig='admin';return;}
  if(await sbRpc('staff_access_enforced')!==true){sbStaffScopeSig='unrestricted';return;}
- const allocations=await sbRpc('staff_list_allocations');
- sbStaffScopeSig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
- const visible=new Set(Object.keys(SB.revs).filter(k=>k.startsWith('clients|')).map(k=>k.slice(8)));
- const clientScope=new Set(allocations.map(a=>a.client_id));
- const monthScope=new Set(allocations.map(a=>a.client_id+'|'+a.financial_year+'|'+String(a.return_month).toLowerCase()));
- const fyScope=new Set(allocations.map(a=>a.client_id+'|'+a.financial_year));
- for(const c of await sbPlain.all('clients'))if(!visible.has(c.id))await sbLocalDel('clients',c.id);
- for(const m of await sbPlain.all('months')){
-  const key=m.client+'|'+m.fy+'|'+String(m.mon).toLowerCase();
-  if(!visible.has(m.client)||!monthScope.has(key))await sbLocalDel('months',m.key);
- }
- for(const m of await sbPlain.all('meta')){
-  const p=String(m.k).split('|');let allowed=false;
-  if(m.k==='settings'||m.k==='cmap')allowed=true;
-  else if(p[0]==='f3b'&&p.length>=4)allowed=monthScope.has(p[1]+'|'+p[2]+'|'+String(p[3]).toLowerCase());
-  else if((p[0]==='gz'||p[0]==='g9')&&p.length>=3)allowed=fyScope.has(p[1]+'|'+p[2]);
-  else if(['uid','adj','rrl','crs','ctlIgnored'].includes(p[0])&&p.length>=2)allowed=clientScope.has(p[1]);
-  if(!allowed)await sbLocalDel('meta',m.k);
- }
+ // Intentionally do not delete local client/month/meta rows here. The RLS-
+ // filtered shared-record list in sbPull() already enforces access and cleans
+ // up revoked shared records. Local-only unsynced data must remain available
+ // for the existing backup/upload flow.
+ sbStaffScopeSig=await sbStaffScopeSignature();
 }
 async function sbRefreshStaffScope(){
  if(await sbRpc('is_app_approver')===true){
@@ -2785,8 +2783,7 @@ async function sbRefreshStaffScope(){
   if(sbStaffScopeSig==='unrestricted')return false;
   await sbPull();await sbEnforceLocalScope();return true;
  }
- const allocations=await sbRpc('staff_list_allocations');
- const sig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
+ const sig=await sbStaffScopeSignature();
  if(sig===sbStaffScopeSig)return false;
  await sbPull();await sbEnforceLocalScope();
  return true;
