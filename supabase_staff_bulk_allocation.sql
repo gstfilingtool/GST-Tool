@@ -19,6 +19,7 @@ declare
   fy_item text;
   month_item text;
   affected integer := 0;
+  deleted_count integer := 0;
 begin
   if not public.is_app_approver() then
     raise exception 'Admin only';
@@ -67,8 +68,8 @@ begin
     else array[target_return]
   end;
 
-  foreach fy_item in array (select array_agg(distinct x) from unnest(target_fys) x) loop
-    foreach month_item in array (select array_agg(distinct initcap(x)) from unnest(target_months) x) loop
+  for fy_item in select distinct f from unnest(target_fys) as u(f) loop
+    for month_item in select distinct initcap(m) from unnest(target_months) as u(m) loop
       foreach return_item in array return_types loop
         if target_user is null then
           delete from public.staff_allocations
@@ -76,7 +77,8 @@ begin
             and financial_year=fy_item
             and lower(return_month)=lower(month_item)
             and return_type=return_item;
-          get diagnostics affected = affected + row_count;
+          get diagnostics deleted_count = row_count;
+          affected := affected + deleted_count;
         else
           insert into public.staff_allocations
             (client_id,financial_year,return_month,return_type,assigned_user_id,assigned_by,task_status,assigned_at,updated_at)
