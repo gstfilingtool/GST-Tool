@@ -207,25 +207,29 @@ create or replace function public.staff_set_allocation(
 returns void
 language plpgsql security definer set search_path = ''
 as $$
+declare return_types text[]; return_item text;
 begin
   if not public.is_app_approver() then raise exception 'Admin only'; end if;
-  if target_return not in ('gstr1','gstr3b') then raise exception 'Invalid return type'; end if;
+  if target_return not in ('gstr1','gstr3b','both') then raise exception 'Invalid return type'; end if;
   if not exists (select 1 from public.records c where c.store='clients' and c.key=target_client) then
     raise exception 'Client not found'; end if;
+  return_types := case when target_return='both' then array['gstr1','gstr3b'] else array[target_return] end;
   if target_user is null then
     delete from public.staff_allocations
     where client_id=target_client and financial_year=target_fy
-      and lower(return_month)=lower(target_month) and return_type=target_return;
+      and lower(return_month)=lower(target_month) and return_type=any(return_types);
   else
     if not exists (select 1 from public.app_users a where a.user_id=target_user) then
       raise exception 'Select an approved staff account'; end if;
-    insert into public.staff_allocations
-      (client_id,financial_year,return_month,return_type,assigned_user_id,assigned_by,task_status,assigned_at,updated_at)
-    values (target_client,target_fy,target_month,target_return,target_user,(select auth.uid()),'Assigned',now(),now())
-    on conflict (client_id,financial_year,return_month,return_type)
-    do update set assigned_user_id=excluded.assigned_user_id,
-      assigned_by=excluded.assigned_by, task_status='Assigned',
-      assigned_at=now(), updated_at=now();
+    foreach return_item in array return_types loop
+      insert into public.staff_allocations
+        (client_id,financial_year,return_month,return_type,assigned_user_id,assigned_by,task_status,assigned_at,updated_at)
+      values (target_client,target_fy,target_month,return_item,target_user,(select auth.uid()),'Assigned',now(),now())
+      on conflict (client_id,financial_year,return_month,return_type)
+      do update set assigned_user_id=excluded.assigned_user_id,
+        assigned_by=excluded.assigned_by, task_status='Assigned',
+        assigned_at=now(), updated_at=now();
+    end loop;
   end if;
 end
 $$;
