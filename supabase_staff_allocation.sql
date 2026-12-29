@@ -300,6 +300,9 @@ as $$
   )
 $$;
 
+revoke execute on function public.staff_can_access_gst_file(text) from public, anon;
+grant execute on function public.staff_can_access_gst_file(text) to authenticated;
+
 drop policy if exists staff_gst_files_scope on storage.objects;
 create policy staff_gst_files_scope on storage.objects
   as restrictive for all to authenticated
