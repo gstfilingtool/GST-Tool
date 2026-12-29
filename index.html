@@ -2649,6 +2649,7 @@ async function uploadFiledReturn(kind,mon,fy){
    const key=mkey(S.client,fy,mon),old=await DB.get('months',key)||{key,client:S.client,fy,mon};
    const filedDocs={...(old.filedDocs||{}),[kind]:{arn,file:fname,path:folder+'/'+fname,uploadedAt:Date.now(),uploadedBy:SB.sess.email}};
    await DB.put('months',{...old,filedDocs,saved:Date.now()});
+   try{const tasks=await sbRpc('staff_list_allocations'),task=tasks.find(a=>a.client_id===S.client&&a.financial_year===fy&&a.return_month===mon&&a.return_type===kind);if(task)await sbRpc('staff_update_task_status',{target_allocation:task.allocation_id,target_status:'Filed'})}catch(e){console.warn('Could not sync filed task status',e)}
    await logAudit('edit',S.cur,fy,mon,1,kind.toUpperCase()+' filed PDF uploaded; ARN '+arn);
    toast(kind.toUpperCase()+' filed document saved with ARN '+arn);await renderHome();if(S.view===12)await renderPracticeControl();
   }catch(e){toast('Filed document upload failed: '+e.message)}
