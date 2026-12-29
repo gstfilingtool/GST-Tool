@@ -277,7 +277,8 @@ create trigger staff_cleanup_client_allocations
   after delete on public.records
   for each row execute function public.staff_cleanup_deleted_client_allocations();
 
--- Keep the portal bucket private; the app uses authenticated object requests.\nupdate storage.buckets set public = false where id = 'gst-files';
+-- Keep the portal bucket private; the app uses authenticated object requests.
+update storage.buckets set public = false where id = 'gst-files';
 
 -- Restrict filed-return and portal uploads to the GSTINs allocated to the signed-in staff.
 create or replace function public.staff_can_access_gst_file(object_name text)
