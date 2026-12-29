@@ -1074,6 +1074,8 @@ async function renderHome(){
  wireHome(cl,ms);updateFlags();navSync(S.view||0)}
 
 async function renderPracticeControl(){
+ const pcRatio=(a,b)=>b>0?Math.max(0,Math.min(100,100*a/b)):0;
+ const pcStat=(ic,label,val,pct,note,g)=>`<div class="stat${g?' g':''}"><header><i>${ic}</i>${label}</header><strong>${val}</strong><div class="meter"><b style="width:${pct}%"></b></div><em>${note}</em></div>`;
  const cl=(await DB.all('clients')).sort((a,b)=>a.name.localeCompare(b.name));
  const allM=await DB.all('months');
  const fys=[...new Set([...allM.map(m=>m.fy),S.fy||fyNow()])].sort();
