@@ -110,11 +110,21 @@ create policy staff_record_visibility on public.records
   as restrictive for select to authenticated
   using (public.staff_can_read_record(store, key));
 
-drop policy if exists staff_record_write_scope on public.records;
-create policy staff_record_write_scope on public.records
-  as restrictive for all to authenticated
+drop policy if exists staff_record_insert_scope on public.records;
+create policy staff_record_insert_scope on public.records
+  as restrictive for insert to authenticated
+  with check (public.staff_can_write_record(store, key));
+
+drop policy if exists staff_record_update_scope on public.records;
+create policy staff_record_update_scope on public.records
+  as restrictive for update to authenticated
   using (public.staff_can_write_record(store, key))
   with check (public.staff_can_write_record(store, key));
+
+drop policy if exists staff_record_delete_scope on public.records;
+create policy staff_record_delete_scope on public.records
+  as restrictive for delete to authenticated
+  using (public.staff_can_write_record(store, key));
 
 create or replace function public.staff_list_allocations()
 returns table (
@@ -139,7 +149,7 @@ begin
     join auth.users u on u.id = a.assigned_user_id
     left join public.records c on c.store='clients' and c.key=a.client_id
     where public.is_app_approver() or a.assigned_user_id=(select auth.uid())
-    order by a.financial_year desc, a.return_month, client_name, a.return_type;
+    order by a.financial_year desc, a.return_month, coalesce(c.value::jsonb->>'name',''), a.return_type;
 end
 $$;
 
