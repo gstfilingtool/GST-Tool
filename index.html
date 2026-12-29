@@ -2519,11 +2519,11 @@ function sbRequest(msg,v={}){busy(0);sbGate(`<h2>Request access</h2><p>The admin
 
 const sbRpc=(fn,args)=>sbApi('rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})});
 // main admin and approvers only: the database refuses these calls for everyone else
-async function sbAdminButton(){let list,del=[];try{list=await sbRpc('access_requests')}catch(e){console.warn(e);S.admin=false;$('navadm').style.display='none';$('navpc').hidden=true;$('navstaff').textContent='▤ My Work';return}
+async function sbAdminButton(){let list,del=[];try{list=await sbRpc('access_requests')}catch(e){console.warn(e);S.admin=false;$('navadm').style.display='none';$('navpc').hidden=true;$('navstaff').textContent='▤ My Work';if($('sba'))$('sba').hidden=true;if($('sbd'))$('sbd').hidden=true;return}
  try{del=await sbRpc('client_deletion_requests')}catch(e){console.warn('Client deletion migration is not available yet',e)}
  S.admin=true;$('navadm').style.display='';$('navpc').hidden=false;$('navstaff').textContent='▤ Staff Allocation';overdueAlert();
  let b=$('sba');if(!b){b=document.createElement('button');b.id='sba';b.className='btn';b.type='button';b.style.whiteSpace='nowrap';$('sbu').parentNode.insertBefore(b,$('sbu'))}
- const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers();
+ b.hidden=false;d&& (d.hidden=false);const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers();
  let d=$('sbd');if(!d){d=document.createElement('button');d.id='sbd';d.className='btn';d.type='button';d.style.whiteSpace='nowrap';b.parentNode.insertBefore(d,b.nextSibling)}
  d.textContent='🗑 Deletion requests'+(del.length?' ('+del.length+')':'');d.onclick=()=>sbDeletionRequests()}
 async function sbUsers(){let list,boss;try{boss=await sbRpc('is_app_admin')===true;list=await sbRpc('access_requests')}catch(e){toast(e.message);return}
