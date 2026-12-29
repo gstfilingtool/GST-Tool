@@ -2523,9 +2523,9 @@ async function sbAdminButton(){let list,del=[];try{list=await sbRpc('access_requ
  try{del=await sbRpc('client_deletion_requests')}catch(e){console.warn('Client deletion migration is not available yet',e)}
  S.admin=true;$('navadm').style.display='';$('navpc').hidden=false;$('navstaff').textContent='▤ Staff Allocation';overdueAlert();
  let b=$('sba');if(!b){b=document.createElement('button');b.id='sba';b.className='btn';b.type='button';b.style.whiteSpace='nowrap';$('sbu').parentNode.insertBefore(b,$('sbu'))}
- b.hidden=false;d&& (d.hidden=false);const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers();
+ b.hidden=false;const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers();
  let d=$('sbd');if(!d){d=document.createElement('button');d.id='sbd';d.className='btn';d.type='button';d.style.whiteSpace='nowrap';b.parentNode.insertBefore(d,b.nextSibling)}
- d.textContent='🗑 Deletion requests'+(del.length?' ('+del.length+')':'');d.onclick=()=>sbDeletionRequests()}
+ d.hidden=false;d.textContent='🗑 Deletion requests'+(del.length?' ('+del.length+')':'');d.onclick=()=>sbDeletionRequests()}
 async function sbUsers(){let list,boss;try{boss=await sbRpc('is_app_admin')===true;list=await sbRpc('access_requests')}catch(e){toast(e.message);return}
  const ab=(u,cls,attr,label)=>`<button type="button" class="btn${cls}" data-u="${esc(u.user_id)}" ${attr}>${label}</button>`;
  const acts=u=>u.is_admin?'':u.status==='approved'?(boss?(u.is_approver===undefined?'':ab(u,'',`data-ap="${u.is_approver?0:1}"`,u.is_approver?'Remove admin':'Make admin'))+ab(u,' no','data-a="0"','Remove access'):''):u.status==='rejected'&&!boss?'':ab(u,' p','data-a="1"','Approve')+(u.status==='pending'?ab(u,' no','data-a="0"','Reject'):'');
