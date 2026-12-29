@@ -1,6 +1,6 @@
 # GST Filing Tool — Complete Project Handover
 
-**Updated:** 28 December 2026  
+**Updated:** 29 December 2026 (latest authoritative update)  
 **Repository:** [gstfilingtool/GST-Tool](https://github.com/gstfilingtool/GST-Tool)  
 **Live site:** https://gstfilingtool.github.io/GST-Tool/  
 **Production branch:** `main`
@@ -261,19 +261,170 @@ General safeguards:
 - Practice Control has a client search. Clicking a client name opens its GSTR-1 and GSTR-3B tiles for upload or viewing.
 - Admins get an in-app alert once a day (again if the list grows) while returns are past due. No email is sent.
 
-## Staff-wise allocation (feature branch prepared 29-Dec-2026)
+## Latest authoritative handover — 29 December 2026
 
-- Feature branch: `staff-wise-work-allocation` (not merged to production).
-- New sidebar workspace: **Staff Allocation** for Admins; **My Work** for staff.
-- Admins/Approvers can assign both GSTR-1 and GSTR-3B together or assign either return separately, by client and financial-year/return-month. They can reassign or unassign work and view staff workload.
-- Staff see only their own assigned tasks and can update progress: Assigned, In Progress, Awaiting Review, or Filed. Staff can upload the filed GSTR-1/GSTR-3B PDF directly from My Work; a successful upload automatically marks that allocation Filed.
-- The app uses a dedicated `public.staff_allocations` table and RPC functions rather than storing assignments in the general `records` metadata store.
-- New migration: `supabase_staff_allocation.sql`. Run it in Supabase SQL Editor **after** `supabase_approval.sql`, `supabase_approvers.sql`, and `supabase_client_deletion.sql`.
-- The migration adds restrictive RLS policies for shared client/month/meta records and the private `gst-files` Storage bucket. The `staff_allocation_config.access_restricted` flag defaults to OFF so existing users are not locked out during rollout. After the migration and app deployment, Admins should allocate all required work, then enable **Client access restrictions** in Staff Allocation. Once enabled, staff can read only clients assigned to them, their assigned client-period data, and files belonging to those clients. Staff deletion requests are then limited to allocated clients. Admins can disable the restriction as a rollback.
-- Practice Control is Admin-only; staff use My Work. The app clears cached client/month data outside the staff allocation and checks for assignment changes every 15 seconds. Assigning both returns uses one database RPC so both assignments are committed together.
-- The staff-allocation SQL migration has not been run against the live Supabase project. Live RLS, Storage, and multi-user testing remains required before production use.
-- Staff can submit a new-client request from the existing client form. The request is stored separately and is not inserted into the shared client list until an Admin/Approver approves it.
-- Admins/Approvers review pending client creation requests in Staff Allocation. Approval creates the shared client record but does **not** assign it; the client remains unallocated until an Admin explicitly allocates its GSTR-1/GSTR-3B work.
-- New RPCs: `staff_request_client`, `staff_list_client_requests`, and `staff_review_client_request`; the migration creates `public.staff_client_requests` with direct table access revoked.
-- JavaScript syntax was checked after the app changes. Browser testing and live Supabase verification have not been performed.
-- Do not merge to `main` until the user has reviewed the PR, run the migration, and confirmed the test accounts/role behaviour.
+This section supersedes the older staff-allocation rollout notes above where they conflict. It records the latest merged application state and the remaining manual Supabase/deployment checks. The older 3B technical handover remains a separate document and must be preserved.
+
+### Current repository state
+
+- Repository: `gstfilingtool/GST-Tool`
+- Production branch: `main`
+- Application: `index.html`
+- Live site: https://gstfilingtool.github.io/GST-Tool/
+- Latest confirmed change: PR #13 merged on 29-Dec-2026.
+- Latest confirmed merge commit: `26aa68cb2038af5582a16142c778ea9558460338`
+- PRs #1 through #13 are recorded as merged. Verify GitHub before assuming Pages deployment or live browser behaviour is complete.
+- No claim is made here that the latest site was browser-tested after PR #13.
+
+### Complete merged change history
+
+| PR | Change | Merge commit / notes |
+|---|---|---|
+| #1 | GST workspace UI redesign | Merged |
+| #2 | Fix Overview null button handlers / blank Overview | Merged |
+| #3 | RCM workings mapping | Merged |
+| #4 | GST filing workflow workspace updates | Merged; workflow stages clarified |
+| #5 | Add complete GST Filing Tool project handover | Merged; added this project-level handover |
+| #6 | Add GST internal controls and exception reporting | Merged initially; later user requested removal of the visible Internal Controls tab/workspace while retaining useful validation checks in the backend. Confirm current UI/code before further changes. |
+| #7 | Supabase-backed client deletion approval workflow | Merged; requester-side hiding, approval by any Admin/Approver, rejection/restore, 24-hour visibility behaviour and locked-month safeguards were included. PR notes record that the migration was manually applied; test with disposable clients before relying on live multi-user behaviour. |
+| #8 | Practice Control dashboard and filed-return document tracking | Merged; Admin-facing practice dashboard, client/month GSTR-1 and GSTR-3B filed PDF upload, ARN capture and filing status tracking. A return is counted Filed only after the required PDF and ARN are saved. |
+| #9 | Secure staff-wise allocation and client approval workflow | Merged; introduced Staff Allocation for Admins/Approvers, My Work for staff, return-period allocation, staff progress updates, filed PDF upload, new-client approval requests and Supabase access restrictions. |
+| #10 | Bulk multi-year and multi-month staff allocation | Merged; Admin can allocate multiple FY/month combinations in one operation. |
+| #11 | Staff-wide allocation expiry dates | Merged historically, then superseded and removed by PR #12. Do not restore the staff-wide expiry model. |
+| #12 | Replace staff-wide expiry with client responsibility and monthly substitutes | Merged; client-level primary responsibility, optional responsible-until date, and temporary client/FY/month substitute assignment with return-type scope. |
+| #13 | Fix staff client visibility after responsibility allocation | Merged; old monthly allocation rows no longer override the current client-level owner; same access logic applied to month records and GST file downloads. |
+
+### Current access and allocation model — source of truth
+
+The current model is **client-level primary responsibility plus optional monthly substitutes**. The old staff-wide validity model is obsolete.
+
+#### Primary responsibility
+
+- Admin/Approver assigns one primary staff member to a client.
+- Primary responsibility applies across that client's financial years and filing months.
+- Admin may optionally set a **Responsible until** date.
+- If no end date is set, responsibility continues until changed.
+- Primary owner is responsible for both GSTR-1 and GSTR-3B unless a month-specific substitute scope changes who handles a particular return.
+- Responsibility and substitute management are Admin/Approver controls.
+
+#### Monthly substitute
+
+- Admin selects the client, financial year, return month, substitute staff member and return type.
+- Return type defaults to **Both GSTR-1 and GSTR-3B**.
+- Admin can instead select **GSTR-1 only** or **GSTR-3B only**.
+- Substitute is limited to that client and selected FY/month; it does not replace the primary owner permanently.
+- After that month, primary responsibility resumes unless another substitute is assigned.
+- Example: if Staff C is assigned only GSTR-3B for Client 1 in January, the primary owner continues GSTR-1 for January and resumes both returns from February.
+- Existing filing statuses, uploaded documents, ARNs and task history must be preserved when responsibility is changed.
+
+#### Staff and Admin visibility
+
+- Admin/Approver can see the practice-wide client list and manage primary owners/substitutes.
+- Staff should see only clients/work to which they currently have access; they must not see other staff's allocations or unrelated clients.
+- Staff use **My Work** for their assigned work. Practice Control and allocation management are Admin/Approver-only.
+- New-client creation is request-and-approval based: staff can submit a request, but the client is not added to the shared client list until an Admin/Approver approves it. Approval does not automatically assign the client; Admin must allocate responsibility.
+- Client deletion is request-and-approval based. A staff member's request must not directly delete the shared client; an Admin/Approver reviews it. Preserve the 24-hour requester/other-user behaviour and existing protections as implemented.
+- The **Staff-only access / Client access restrictions** setting must be enabled for database-level staff isolation to take effect. Verify the exact current label in the UI.
+
+### Staff visibility bug and PR #13 fix
+
+The reported issue was that a staff member allocated only one client could still see all clients in the main client list.
+
+Root cause identified in the SQL access functions:
+- Legacy `staff_allocations` rows were still being treated as a valid access grant even after a client had a new client-level primary owner.
+- Historical month-level allocations could therefore continue exposing clients after responsibility had changed.
+
+PR #13 added `supabase_fix_client_visibility.sql`, which updates:
+- `staff_can_access_client(text)`
+- `staff_can_access_month(text)`
+- `staff_can_access_gst_file(text)`
+- The restrictive Storage policy for the private `gst-files` bucket.
+
+The new rule makes the current primary owner or applicable monthly substitute the authority for clients already moved to the client-responsibility model. Legacy allocation access remains only for clients that have not yet been moved to client-level responsibility. The change does not intentionally alter filed return PDFs, ARNs, filing status or task history.
+
+**Important:** PR #13 is merged in GitHub, but its SQL migration is a separate manual Supabase step. It has not been confirmed as run in the live Supabase project in the latest conversation.
+
+### Supabase migrations and rollout notes
+
+Relevant migration files currently in the repository include:
+
+- `supabase_approval.sql`
+- `supabase_approvers.sql`
+- `supabase_client_deletion.sql`
+- `supabase_staff_allocation.sql`
+- `supabase_staff_bulk_allocation.sql`
+- `supabase_staff_client_responsibility.sql`
+- `supabase_fix_client_visibility.sql`
+
+Migration intent / order:
+1. Existing approval and approver setup must be present: `supabase_approval.sql`, then `supabase_approvers.sql`.
+2. Client deletion approval setup: `supabase_client_deletion.sql`.
+3. Initial staff allocation schema and policies: `supabase_staff_allocation.sql`.
+4. Bulk FY/month allocation RPC: `supabase_staff_bulk_allocation.sql`.
+5. Current client-level responsibility and monthly substitutes: `supabase_staff_client_responsibility.sql`.
+6. Latest client visibility correction: `supabase_fix_client_visibility.sql`.
+
+Operational cautions:
+- Do not blindly rerun old migrations or the obsolete `supabase_staff_allocation_validity.sql`; PR #12 replaced the staff-wide expiry model and removed that obsolete migration from the current project tree.
+- The user runs SQL manually in Supabase SQL Editor. A GitHub merge does not execute SQL against Supabase.
+- The user has previously reported successful SQL execution for allocation-related work, but the exact live migration state should be checked with the user or verified in Supabase before making assumptions.
+- **Next required database action:** run the complete `supabase_fix_client_visibility.sql` from `main` once, after `supabase_staff_client_responsibility.sql`, if it has not already been run.
+- The visibility migration updates database functions and recreates the restrictive Storage policy; it does not migrate or delete client filing data.
+- Keep the staff-only access setting enabled after allocations have been checked. If disabled, the RLS functions intentionally allow broad access.
+- After applying the latest SQL, have the affected staff member sign out and back in, then refresh the app. Test with separate Admin and Staff accounts and at least two clients with different primary owners.
+- Verify both the main client list and My Work, and test access to a client's month records and uploaded GST PDFs.
+- Do not state that live RLS/Storage isolation is verified until these tests pass.
+
+### Practice Control — current recorded behaviour
+
+- Practice Control is a separate Admin-only workspace/tab, not part of the ordinary Overview.
+- The tracked filing schedule starts with the January 2027 filing month (December 2026 return period); earlier periods are not tracked by this feature.
+- The schedule shows the next filing month and advances after the GSTR-3B due date (20th) has passed.
+- An unfiled return becomes overdue after its due date and is marked long-pending after 30 days.
+- Current implementation assumes monthly filers; QRMP is not handled.
+- Admin can search clients; selecting a client opens GSTR-1 and GSTR-3B document tiles for the relevant month.
+- Filed return PDF and ARN are recorded per client/month. Filing status is based on the required document and ARN being saved.
+- Admin receives an in-app overdue alert once daily, with another alert if the overdue list grows. No email alert is sent.
+- Confirm current code and due-date assumptions before changing this behaviour.
+
+### GSTR filing workflow and RCM — retained requirements
+
+- GSTR-1 is the first filing stage: Sales Register template, HSN details, review/validation, JSON generation, then portal/offline-utility filing.
+- GSTR-3B follows: PR template, portal GSTR-2B, invoice-wise reconciliation, then the separate **Generate 3B Workings** action using reconciled data and prior filed-month workings where required.
+- Invoice-wise reconciliation must not generate or overwrite the GSTR-3B Workings workbook.
+- Preserve existing workbook sheets, formulas, formatting and cell dependencies.
+- RCM data is to be mapped into the existing `RCM - Supplies` sheet, not a parallel calculator. Required fields include RCM Taxable Value, Type of RCM, Rate and IGST/CGST/SGST/Cess amounts.
+- GSTR-9 formula-driven supporting-sheet traceability remains a pending product requirement; inspect the current export before implementation.
+
+### Other product/UI decisions recorded
+
+- Product name remains **GST Filing Tool**.
+- Developer attribution **Developed by Navaneeth A K** belongs only at the very end of Help & Guide; nowhere else in the app.
+- The user requested removal of the visible Internal Controls tab/workspace as unnecessary. Useful validation checks may remain in backend logic; do not reintroduce a separate Internal Controls tab without asking.
+- The user prefers one focused change at a time and wants explicit approval before any merge/push to production.
+- Do not claim a push, merge, SQL execution, deployment or test succeeded unless the relevant tool/user confirmation supports it.
+
+### Current pending actions / priorities
+
+1. **Run or confirm the latest Supabase visibility migration** `supabase_fix_client_visibility.sql` after the responsibility migration.
+2. **Test staff isolation** with a staff account assigned to exactly one client while another client belongs to a different staff member. Check main client list, My Work, client-period records and GST file access.
+3. **Verify Practice Control** with a test client and filing PDFs/ARNs; confirm dashboard counts and overdue handling.
+4. **End-to-end filing regression test** for GSTR-1, PR/2B upload, invoice reconciliation, separate 3B Workings generation and previous-month carry-forward.
+5. **GSTR-9 formula-driven traceability** in the downloaded Excel workbook.
+6. **Real-file verification of RCM mapping** against the actual 3B workbook template.
+7. **Loading screen review** — earlier concern was that only the progress bar and percentage were visible; inspect current live behaviour before changing.
+8. **Branch cleanup** — do not delete merged or unmerged branches without explicit approval.
+
+### Required start-of-session procedure
+
+1. Read this latest project handover and the separate `3B_Tool_Handover (1).md`.
+2. Inspect current `main`, current PRs and the current `index.html`; do not rely on old branch notes as proof of current code.
+3. Confirm whether the latest Supabase migrations have been run before diagnosing database behaviour.
+4. Make one focused change on a separate branch.
+5. Run appropriate syntax/logic checks and, where applicable, browser and workbook tests.
+6. Report exactly what changed, what was tested, what remains untested and any manual SQL/deployment action.
+7. Wait for the user's explicit approval before merging to `main` or pushing production changes.
+
+---
+
+**End of latest authoritative project handover — 29 December 2026.**
