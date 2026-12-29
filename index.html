@@ -2410,9 +2410,12 @@ async function sbDeletionRequests(){
    const req=list.find(x=>x.request_id===id),local=req&&await sbLocalGet('clients',req.client_id);
    if(local){const hidden=SB.hidden;SB.hidden=new Set([...hidden].filter(x=>x!==req.client_id));try{await preDeleteBackup(local)}finally{SB.hidden=hidden}}
    await sbRpc('approve_client_deletion',{target_request:id});
+   let fileNote='';
+   try{const removed=await sbDeleteClientFiles(local&&local.gstin||req.gstin,req.client_id);fileNote=' '+removed+' stored portal file(s) removed.'}
+   catch(fileError){fileNote=' WARNING: database records were deleted, but portal-file cleanup failed: '+fileError.message}
    await sbRefreshDeletionHidden();await sbPull();
    if(S.client===req.client_id){resetSession();S.client=null;S.cur=null;UM.cid=null}
-   toast('Client deletion approved. Shared records deleted.');await renderHome();sbDeletionRequests();
+   toast('Client deletion approved. Shared records deleted.'+fileNote);await renderHome();sbDeletionRequests();
   }catch(e){toast('Approval failed: '+e.message);sbDeletionRequests()}
  });
  $('gate').querySelectorAll('[data-del-reject]').forEach(b=>b.onclick=async()=>{
@@ -2465,6 +2468,23 @@ document.addEventListener('change',async e=>{const type=SBF[e.target.id],files=t
 async function sbOwns(f,g){if(!g)return false;g=g.toUpperCase();if(f.name.toUpperCase().includes(g))return true;await libsReady;
  try{if(/\.xlsx$/i.test(f.name)){const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());return wb.worksheets.some(w=>{for(let i=1;i<=6;i++)if(JSON.stringify(w.getRow(i).values).toUpperCase().includes(g))return true;return false})}
   const t=/\.pdf$/i.test(f.name)?await pdfText(f):await f.text();return(t.toUpperCase().match(/\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]/)||[])[0]===g}catch(e){return false}}
+// Remove every stored portal file under this client's GSTIN (or client-ID) folder.
+async function sbDeleteClientFiles(gstin,clientId){
+ const root=sbSafe(gstin||clientId);if(!root)return 0;
+ const paths=[];
+ async function scan(prefix,depth){
+  if(depth>5)throw new Error('Portal-file folder nesting is unexpectedly deep');
+  const res=await sbStore('list/gst-files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix,limit:1000,sortBy:{column:'name',order:'asc'}})});
+  const items=await res.json();
+  for(const item of items){
+   const p=prefix+'/'+item.name;
+   if(item.id)paths.push(p);else await scan(p,depth+1);
+  }
+ }
+ await scan(root,0);
+ for(const p of paths)await sbStore('gst-files/'+p,{method:'DELETE'});
+ return paths.length;
+}
 async function sbFiles(){const box=$('v9'),c=await sbFolder();if(!c){box.innerHTML='<div class="sec">Select a client on the Overview first.</div>';return}
  box.innerHTML='<div class="sec">Getting the file list…</div>';const list=[];
  try{for(const t of Object.values(SBF)){const pre=c.dir+'/'+sbSafe(t);const r=await(await sbStore('list/gst-files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:pre,limit:1000,sortBy:{column:'name',order:'asc'}})})).json();r.forEach(f=>list.push({t,n:f.name,p:pre+'/'+f.name,d:f.updated_at}))}}
