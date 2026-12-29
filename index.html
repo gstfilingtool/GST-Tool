@@ -2684,9 +2684,12 @@ function sbStartDeletionWatch(){
   sbDeletionWatchBusy=true;
   try{
    const changed=await sbRefreshDeletionHidden();
-   if(changed){
-    await sbPull();
-    if(S.client&&SB.hidden.has(S.client)){resetSession();S.client=null;S.cur=null;UM.cid=null;toast('This client is no longer visible because of a deletion request.');await renderHome();go(0)}
+   const scopeChanged=await sbRefreshStaffScope();
+   if(changed||scopeChanged){
+    if(changed)await sbPull();
+    const visible=(await DB.all('clients')).some(c=>c.id===S.client);
+    if(S.client&&!visible){resetSession();S.client=null;S.cur=null;UM.cid=null;toast('Your client allocation or visibility has changed.');go(0)}
+    else {await renderHome();if(S.view===13)await renderStaffWork()}
    }
    if(S.admin)sbAdminButton();
   }catch(e){console.warn('Deletion status refresh failed',e)}
@@ -2696,9 +2699,11 @@ function sbStartDeletionWatch(){
 // stays on screen until closed
 function sbNote(m,good){$('sbn')&&$('sbn').remove();const d=document.createElement('div');d.id='sbn';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:90;background:'+(good?'#14532d':'#7f1d1d')+';color:#fff;padding:14px 16px;border-radius:10px';d.textContent=m+' ';const b=document.createElement('button');b.className='btn';b.textContent='OK';b.onclick=()=>d.remove();d.appendChild(b);document.body.appendChild(d)}
 const libsReady=new Promise(r=>document.readyState==='loading'?addEventListener('DOMContentLoaded',r):r());
+let sbStaffScopeSig='';
 async function sbEnforceLocalScope(){
- if(await sbRpc('is_app_approver')===true)return;
+ if(await sbRpc('is_app_approver')===true){sbStaffScopeSig='admin';return;}
  const allocations=await sbRpc('staff_list_allocations');
+ sbStaffScopeSig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
  const visible=new Set(Object.keys(SB.revs).filter(k=>k.startsWith('clients|')).map(k=>k.slice(8)));
  const clientScope=new Set(allocations.map(a=>a.client_id));
  const monthScope=new Set(allocations.map(a=>a.client_id+'|'+a.financial_year+'|'+String(a.return_month).toLowerCase()));
@@ -2716,6 +2721,14 @@ async function sbEnforceLocalScope(){
   else if(['uid','adj','rrl','crs','ctlIgnored'].includes(p[0])&&p.length>=2)allowed=clientScope.has(p[1]);
   if(!allowed)await sbLocalDel('meta',m.k);
  }
+}
+async function sbRefreshStaffScope(){
+ if(await sbRpc('is_app_approver')===true)return false;
+ const allocations=await sbRpc('staff_list_allocations');
+ const sig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
+ if(sig===sbStaffScopeSig)return false;
+ await sbPull();await sbEnforceLocalScope();
+ return true;
 }
 async function sbEnter(){
  try{sbGate('');busy(1,'Getting shared data…');
