@@ -1,0 +1,241 @@
+-- Staff-wise allocation and database-level client isolation.
+-- Run in Supabase SQL Editor AFTER supabase_approvers.sql and supabase_client_deletion.sql.
+-- Approved users see only clients allocated to them. Main Admins/Approvers see all.
+
+create table if not exists public.staff_allocations (
+  id uuid primary key default gen_random_uuid(),
+  client_id text not null,
+  financial_year text not null,
+  return_month text not null,
+  return_type text not null check (return_type in ('gstr1','gstr3b')),
+  assigned_user_id uuid not null references auth.users(id) on delete cascade,
+  task_status text not null default 'Assigned'
+    check (task_status in ('Assigned','In Progress','Awaiting Review','Filed')),
+  assigned_by uuid not null references auth.users(id),
+  assigned_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (client_id, financial_year, return_month, return_type)
+);
+
+create index if not exists staff_allocations_assignee_idx
+  on public.staff_allocations (assigned_user_id, financial_year, return_month);
+create index if not exists staff_allocations_client_period_idx
+  on public.staff_allocations (client_id, financial_year, return_month);
+
+alter table public.staff_allocations enable row level security;
+revoke all on public.staff_allocations from public, anon, authenticated;
+drop policy if exists staff_allocations_read on public.staff_allocations;
+create policy staff_allocations_read on public.staff_allocations
+  for select to authenticated
+  using (public.is_app_approver() or assigned_user_id = (select auth.uid()));
+
+create or replace function public.staff_can_access_client(target_client text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_app_approver() or exists (
+    select 1 from public.staff_allocations a
+    where a.client_id = target_client and a.assigned_user_id = (select auth.uid())
+  )
+$$;
+
+create or replace function public.staff_can_access_month(target_key text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_app_approver() or exists (
+    select 1 from public.staff_allocations a
+    where a.client_id = split_part(target_key, '|', 1)
+      and a.financial_year = split_part(target_key, '|', 2)
+      and lower(a.return_month) = lower(split_part(target_key, '|', 3))
+      and a.assigned_user_id = (select auth.uid())
+  )
+$$;
+
+create or replace function public.staff_can_access_meta(target_key text)
+returns boolean
+language plpgsql stable security definer set search_path = ''
+as $$
+declare p text[] := string_to_array(target_key, '|');
+begin
+  if public.is_app_approver() then return true; end if;
+  if p[1] in ('settings','cmap') then return true; end if;
+  if p[1] = 'f3b' and array_length(p,1) >= 4 then
+    return public.staff_can_access_month(p[2] || '|' || p[3] || '|' || p[4]);
+  end if;
+  if p[1] in ('gz','g9') and array_length(p,1) >= 3 then
+    return exists (
+      select 1 from public.staff_allocations a
+      where a.client_id = p[2] and a.financial_year = p[3]
+        and a.assigned_user_id = (select auth.uid())
+    );
+  end if;
+  if p[1] in ('uid','adj','rrl','crs','ctlIgnored') and array_length(p,1) >= 2 then
+    return public.staff_can_access_client(p[2]);
+  end if;
+  -- The global audit log and unknown metadata are admin-only.
+  return false;
+end
+$$;
+
+create or replace function public.staff_can_read_record(target_store text, target_key text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select case
+    when public.is_app_approver() then true
+    when target_store = 'clients' then public.staff_can_access_client(target_key)
+    when target_store = 'months' then public.staff_can_access_month(target_key)
+    when target_store = 'meta' then public.staff_can_access_meta(target_key)
+    else false
+  end
+$$;
+
+create or replace function public.staff_can_write_record(target_store text, target_key text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select case
+    when public.is_app_approver() then true
+    when target_store = 'months' then public.staff_can_access_month(target_key)
+    when target_store = 'meta' then public.staff_can_access_meta(target_key)
+    else false
+  end
+$$;
+
+-- Restrictive policies narrow the existing shared-record permissions without
+-- replacing the app's current approved-user and locked-month safeguards.
+drop policy if exists staff_record_visibility on public.records;
+create policy staff_record_visibility on public.records
+  as restrictive for select to authenticated
+  using (public.staff_can_read_record(store, key));
+
+drop policy if exists staff_record_write_scope on public.records;
+create policy staff_record_write_scope on public.records
+  as restrictive for all to authenticated
+  using (public.staff_can_write_record(store, key))
+  with check (public.staff_can_write_record(store, key));
+
+create or replace function public.staff_list_allocations()
+returns table (
+  allocation_id uuid, client_id text, client_name text, gstin text,
+  financial_year text, return_month text, return_type text,
+  assigned_user_id uuid, staff_email text, staff_name text, task_status text,
+  assigned_at timestamptz, updated_at timestamptz
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.is_app_user() then raise exception 'Approved users only'; end if;
+  return query
+    select a.id, a.client_id,
+      coalesce(c.value::jsonb->>'name','(client unavailable)'),
+      c.value::jsonb->>'gstin',
+      a.financial_year, a.return_month, a.return_type,
+      a.assigned_user_id, u.email::text,
+      coalesce(u.raw_user_meta_data->>'name',u.email)::text,
+      a.task_status, a.assigned_at, a.updated_at
+    from public.staff_allocations a
+    join auth.users u on u.id = a.assigned_user_id
+    left join public.records c on c.store='clients' and c.key=a.client_id
+    where public.is_app_approver() or a.assigned_user_id=(select auth.uid())
+    order by a.financial_year desc, a.return_month, client_name, a.return_type;
+end
+$$;
+
+create or replace function public.staff_list_users()
+returns table (user_id uuid, email text, name text, is_admin boolean, is_approver boolean)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.is_app_approver() then raise exception 'Admin only'; end if;
+  return query
+    select u.id, u.email::text,
+      coalesce(u.raw_user_meta_data->>'name',u.email)::text,
+      coalesce(a.is_admin,false), coalesce(a.is_approver,false)
+    from public.app_users a
+    join auth.users u on u.id=a.user_id
+    order by lower(coalesce(u.raw_user_meta_data->>'name',u.email));
+end
+$$;
+
+create or replace function public.staff_set_allocation(
+  target_client text, target_fy text, target_month text,
+  target_return text, target_user uuid
+)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_app_approver() then raise exception 'Admin only'; end if;
+  if target_return not in ('gstr1','gstr3b') then raise exception 'Invalid return type'; end if;
+  if not exists (select 1 from public.records c where c.store='clients' and c.key=target_client) then
+    raise exception 'Client not found'; end if;
+  if target_user is null then
+    delete from public.staff_allocations
+    where client_id=target_client and financial_year=target_fy
+      and lower(return_month)=lower(target_month) and return_type=target_return;
+  else
+    if not exists (select 1 from public.app_users a where a.user_id=target_user) then
+      raise exception 'Select an approved staff account'; end if;
+    insert into public.staff_allocations
+      (client_id,financial_year,return_month,return_type,assigned_user_id,assigned_by,task_status,assigned_at,updated_at)
+    values (target_client,target_fy,target_month,target_return,target_user,(select auth.uid()),'Assigned',now(),now())
+    on conflict (client_id,financial_year,return_month,return_type)
+    do update set assigned_user_id=excluded.assigned_user_id,
+      assigned_by=excluded.assigned_by, task_status='Assigned',
+      assigned_at=now(), updated_at=now();
+  end if;
+end
+$$;
+
+create or replace function public.staff_update_task_status(target_allocation uuid, target_status text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if target_status not in ('Assigned','In Progress','Awaiting Review','Filed') then
+    raise exception 'Invalid task status'; end if;
+  update public.staff_allocations
+    set task_status=target_status, updated_at=now()
+  where id=target_allocation
+    and (public.is_app_approver() or assigned_user_id=(select auth.uid()));
+  if not found then raise exception 'Allocation not found or not assigned to you'; end if;
+end
+$$;
+
+revoke execute on function public.staff_can_access_client(text),
+  public.staff_can_access_month(text), public.staff_can_access_meta(text),
+  public.staff_can_read_record(text,text), public.staff_can_write_record(text,text),
+  public.staff_list_allocations(), public.staff_list_users(),
+  public.staff_set_allocation(text,text,text,text,uuid),
+  public.staff_update_task_status(uuid,text) from public, anon;
+grant execute on function public.staff_can_access_client(text),
+  public.staff_can_access_month(text), public.staff_can_access_meta(text),
+  public.staff_can_read_record(text,text), public.staff_can_write_record(text,text),
+  public.staff_list_allocations(), public.staff_list_users(),
+  public.staff_set_allocation(text,text,text,text,uuid),
+  public.staff_update_task_status(uuid,text) to authenticated;
+
+-- Restrict filed-return and portal uploads to the GSTINs allocated to the signed-in staff.
+create or replace function public.staff_can_access_gst_file(object_name text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select public.is_app_approver() or exists (
+    select 1 from public.records c
+    join public.staff_allocations a
+      on a.client_id=c.key and a.assigned_user_id=(select auth.uid())
+    where c.store='clients'
+      and upper(coalesce(c.value::jsonb->>'gstin',''))=upper(split_part(object_name,'/',1))
+  )
+$$;
+
+drop policy if exists staff_gst_files_scope on storage.objects;
+create policy staff_gst_files_scope on storage.objects
+  as restrictive for all to authenticated
+  using (bucket_id <> 'gst-files' or public.staff_can_access_gst_file(name))
+  with check (bucket_id <> 'gst-files' or public.staff_can_access_gst_file(name));
+
+-- Verification
+select to_regclass('public.staff_allocations') as allocation_table;
