@@ -2276,7 +2276,7 @@ function matchReclaims(mon){
  (S.pend||[]).forEach(c=>{c.used=0;if(!seen.has(c.k))add(c.k,c)});
  S.rows.forEach(r=>{delete r.reclaim;if(r.type!=='Only in Books'||!r.b)return;if(r.remark==='Reclaim of earlier temporary reversal')r.remark='Invoice not filed by supplier';
   const h=(mp[r.b.gstin+'|'+nk(r.b.no)]||[]).find(c=>!c.used&&(c.cn==null||!!c.cn===(r.b.doc==='CRN')));
-  if(h&&!isRCM(r)&&!/^inelig/i.test(r.b.itc||'')){h.used=1;r.reclaim=h;r.remark='Reclaim of earlier temporary reversal'}})}
+  if(h&&!isRCM(r)&&!/^inelig/i.test(r.b.itc||'')){h.used=1;r.reclaim=h;r.remark='Reclaim of earlier temporary reversal'}});S.rows.forEach(r=>{r.suggestion=itcAdvice(r)})}
 
 // ---- edits ----
 const monthsOf=async()=>(await DB.all('months')).filter(m=>m.client===S.client);
