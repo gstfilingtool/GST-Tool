@@ -108,7 +108,9 @@ begin
   where (store = 'clients' and key = r.client_id)
      or (store = 'months' and (key like r.client_id || '|%' or value::jsonb->>'client' = r.client_id))
      or (store = 'meta' and (
-          split_part(key, '|', 1) = r.client_id or split_part(key, '|', 2) = r.client_id
+          split_part(key, '|', 1) = r.client_id
+          or split_part(key, '|', 2) = r.client_id
+          or (split_part(key, '|', 1) = 'pre' and split_part(key, '|', 3) = r.client_id)
         ));
 
   update public.client_deletion_requests
@@ -139,7 +141,7 @@ drop policy if exists client_deletion_visibility on public.records;
 create policy client_deletion_visibility on public.records
   as restrictive for select to authenticated
   using (
-    case
+    public.is_app_approver() or case
       when store = 'clients' then not public.client_deletion_is_hidden(key)
       when store = 'months' then not public.client_deletion_is_hidden(
         coalesce(nullif(split_part(key, '|', 1), ''), value::jsonb->>'client')
@@ -147,6 +149,7 @@ create policy client_deletion_visibility on public.records
       when store = 'meta' then
         not public.client_deletion_is_hidden(split_part(key, '|', 1))
         and not public.client_deletion_is_hidden(split_part(key, '|', 2))
+        and not public.client_deletion_is_hidden(case when split_part(key, '|', 1) = 'pre' then split_part(key, '|', 3) else '' end)
       else true
     end
   );
