@@ -260,3 +260,20 @@ General safeguards:
 - Assumes monthly filers. QRMP is not handled.
 - Practice Control has a client search. Clicking a client name opens its GSTR-1 and GSTR-3B tiles for upload or viewing.
 - Admins get an in-app alert once a day (again if the list grows) while returns are past due. No email is sent.
+
+## Staff-wise allocation (feature branch prepared 29-Dec-2026)
+
+- Feature branch: `staff-wise-work-allocation` (not merged to production).
+- New sidebar workspace: **Staff Allocation** for Admins; **My Work** for staff.
+- Admins/Approvers can assign both GSTR-1 and GSTR-3B together or assign either return separately, by client and financial-year/return-month. They can reassign or unassign work and view staff workload.
+- Staff see only their own assigned tasks and can update progress: Assigned, In Progress, Awaiting Review, or Filed. Staff can upload the filed GSTR-1/GSTR-3B PDF directly from My Work; a successful upload automatically marks that allocation Filed.
+- The app uses a dedicated `public.staff_allocations` table and RPC functions rather than storing assignments in the general `records` metadata store.
+- New migration: `supabase_staff_allocation.sql`. Run it in Supabase SQL Editor **after** `supabase_approval.sql`, `supabase_approvers.sql`, and `supabase_client_deletion.sql`.
+- The migration adds restrictive RLS policies for shared client/month/meta records and the private `gst-files` Storage bucket. The `staff_allocation_config.access_restricted` flag defaults to OFF so existing users are not locked out during rollout. After the migration and app deployment, Admins should allocate all required work, then enable **Client access restrictions** in Staff Allocation. Once enabled, staff can read only clients assigned to them, their assigned client-period data, and files belonging to those clients. Staff deletion requests are then limited to allocated clients. Admins can disable the restriction as a rollback.
+- Practice Control is Admin-only; staff use My Work. The app clears cached client/month data outside the staff allocation and checks for assignment changes every 15 seconds. Assigning both returns uses one database RPC so both assignments are committed together.
+- The staff-allocation SQL migration has not been run against the live Supabase project. Live RLS, Storage, and multi-user testing remains required before production use.
+- Staff can submit a new-client request from the existing client form. The request is stored separately and is not inserted into the shared client list until an Admin/Approver approves it.
+- Admins/Approvers review pending client creation requests in Staff Allocation. Approval creates the shared client record but does **not** assign it; the client remains unallocated until an Admin explicitly allocates its GSTR-1/GSTR-3B work.
+- New RPCs: `staff_request_client`, `staff_list_client_requests`, and `staff_review_client_request`; the migration creates `public.staff_client_requests` with direct table access revoked.
+- JavaScript syntax was checked after the app changes. Browser testing and live Supabase verification have not been performed.
+- Do not merge to `main` until the user has reviewed the PR, run the migration, and confirmed the test accounts/role behaviour.

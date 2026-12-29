@@ -337,7 +337,7 @@ main{padding:24px 28px 48px}.hero{border-bottom:1px solid var(--bd);padding-bott
 <form id="hsf" role="search"><span aria-hidden="true">⌕</span><input id="hsq" list="hcl" placeholder="Search client name or GSTIN" aria-label="Find client"><datalist id="hcl"></datalist></form>
 <div class="r"><span class="pill fb">● Saved in browser</span><button type="button" class="pill" id="bkp">Auto-save off · choose folder</button><button class="btn fb" id="tbk">Backup</button><span class="av" id="av" title="Selected client">–</span><button class="tgl" id="tgl" title="Settings" aria-label="Settings">⚙</button></div></header>
 <div class="shell"><aside id="side">
-<button data-go="0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Overview</button><div class="sg big">1. GSTR-1</div><button data-go="7"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM8 8h8M8 12h8"/></svg><span id="g1nav">GSTR-1 filing tool</span></button><div class="sg big">2. GSTR-3B</div><button data-go="1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>Import data</button><button data-go="3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13l-3-3m6 13H7l3 3"/></svg>Reconciliation</button><button data-go="2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7"/></svg>Dashboard summary</button><div class="sg">Records</div><button data-go="8"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg>Cumulative 2B</button><button data-go="4"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>Reversal ledger <span class="fl" id="flagN" hidden></span></button><div class="sg">Year end</div><button data-go="5"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 12h6M9 16h6"/></svg>Annual statement · GSTR-9</button><div class="sg">Practice management</div><button data-go="12">▦ Practice Control</button><div class="sg">Data &amp; tools</div><button data-go="9">📎 Saved portal files</button><button data-go="10"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Client audit log</button><button data-go="11" id="navadm" style="display:none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Admin audit log</button><button data-act="bk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></svg>Download backup</button><button data-act="rs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9m-4 4 4-4 4 4M5 4h14"/></svg>Restore backup</button><button id="sbset"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3M8 16l-3 3"/></svg>Settings</button><button data-go="6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.500 2.3c-.7.4-1 .9-1 1.7M12 17v.1"/></svg>Help &amp; guide</button></aside>
+<button data-go="0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Overview</button><div class="sg big">1. GSTR-1</div><button data-go="7"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM8 8h8M8 12h8"/></svg><span id="g1nav">GSTR-1 filing tool</span></button><div class="sg big">2. GSTR-3B</div><button data-go="1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>Import data</button><button data-go="3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13l-3-3m6 13H7l3 3"/></svg>Reconciliation</button><button data-go="2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7"/></svg>Dashboard summary</button><div class="sg">Records</div><button data-go="8"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg>Cumulative 2B</button><button data-go="4"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>Reversal ledger <span class="fl" id="flagN" hidden></span></button><div class="sg">Year end</div><button data-go="5"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 12h6M9 16h6"/></svg>Annual statement · GSTR-9</button><div class="sg">Practice management</div><button data-go="12" id="navpc">▦ Practice Control</button><button data-go="13" id="navstaff">▤ My Work</button><div class="sg">Data &amp; tools</div><button data-go="9">📎 Saved portal files</button><button data-go="10" id="navclientaudit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Client audit log</button><button data-go="11" id="navadm" style="display:none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Admin audit log</button><button data-act="bk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></svg>Download backup</button><button data-act="rs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9m-4 4 4-4 4 4M5 4h14"/></svg>Restore backup</button><button id="sbset"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3M8 16l-3 3"/></svg>Settings</button><button data-go="6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.500 2.3c-.7.4-1 .9-1 1.7M12 17v.1"/></svg>Help &amp; guide</button></aside>
 <main>
 <div class="hero"><div><h1 id="ptitle">Overview</h1><p id="psub"></p><span class="tag" id="cchip" hidden></span></div><div id="headact"></div></div>
 <nav class="steps" id="steps"><button data-s="0"><b>⌂</b>Overall</button><button data-s="1"><b>1</b>Import data</button><button data-s="3" disabled><b>2</b>Detailed reco &amp; remarks</button><button data-s="2" disabled><b>3</b>Dashboard summary</button></nav>
@@ -376,7 +376,7 @@ main{padding:24px 28px 48px}.hero{border-bottom:1px solid var(--bd);padding-bott
 <section id="v5" hidden><div id="annual"></div></section>
 <section id="v6" hidden><div class="card" id="about" style="max-width:860px"></div></section>
 <section id="v7" hidden><div class="card dn" id="ew7" hidden></div><iframe id="gr1" title="GSTR-1 sales and e-invoice reconciliation" style="display:block;width:100%;height:calc(100vh - 190px);min-height:520px;border:0;background:transparent"></iframe></section>
-<section id="v9" hidden></section><section id="v10" hidden></section><section id="v11" hidden></section><section id="v12" hidden><div id="practice"></div></section>
+<section id="v9" hidden></section><section id="v10" hidden></section><section id="v11" hidden></section><section id="v12" hidden><div id="practice"></div></section><section id="v13" hidden><div id="staffwork"></div></section>
 <section id="v8" hidden></section>
 <div id="res" hidden><div id="t4live"></div>
  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
@@ -647,7 +647,42 @@ async function renderControls(){
  }catch(e){box.innerHTML='<div class="card"><h2>Internal Controls</h2><p class="hint">Could not run controls: '+ctlEsc(e.message)+'</p><button class="btn" id="ctlretry">Try again</button></div>';$('ctlretry').onclick=()=>renderControls()}
 }
 
-function go(n){gr1Label();const waits=[];if(n===11&&!S.admin)n=0;if(n>0&&n!==6&&n!==11&&n!==12&&!S.client){toast('Create a client first. Imports and workings stay locked until a client exists.');n=0;S.showAdd=true}const prev=S.view;S.view=n;if(S.rows.length&&(n===0||prev===3))saveDraft(true);$('v0').hidden=n!==0;$('v1').hidden=n!==1;$('v2').hidden=n!==2;$('res').hidden=n!==3;$('v4').hidden=n!==4;$('v5').hidden=n!==5;$('v6').hidden=n!==6;$('v7').hidden=n!==7;$('v8').hidden=n!==8;$('v9').hidden=n!==9;$('v10').hidden=n!==10;$('v11').hidden=n!==11;$('v12').hidden=n!==12;if(n===12)waits.push(renderPracticeControl());if(n===10||n===11)waits.push(renderAudit(n===11));if(n===1)waits.push(f3bSync());if(n===9)waits.push(sbFiles());if(n===8)waits.push(cumBusy=cumBusy.then(renderCum).catch(x=>toast(x.message)));if(n===7)waits.push(openGr1());if(n===6)renderAbout();if(n===0){waits.push(renderHome());annualAlert()}if(n===4)waits.push(renderLedger(),renderCrs().catch(x=>toast(x.message)));if(n===5)waits.push(renderAnnual());navSync(n);if(n===1){S.ro=false;waits.push(restoreSession().then(()=>autoBase()).then(pullSales).then(applyPrb))}else if(prev===7&&n!==7&&!S.ro)waits.push(restoreSession().then(pullSales))
+
+async function renderStaffWork(){
+ const box=$('staffwork');box.innerHTML='<div class="card">Loading staff work…</div>';
+ try{
+  const isAdmin=await sbRpc('is_app_approver')===true;S.admin=isAdmin;navSync(13);
+  const rows=await sbRpc('staff_list_allocations');
+  const users=isAdmin?await sbRpc('staff_list_users'):[];
+  const clients=isAdmin?await DB.all('clients'):[];
+  const clientRequests=isAdmin?await sbRpc('staff_list_client_requests'):[];
+  const accessRestricted=await sbRpc('staff_access_enforced')===true;
+  const statusOptions=['Assigned','In Progress','Awaiting Review','Filed'];
+  const escHtml=x=>esc(String(x==null?'':x));
+  const badge=x=>'<span class="bd" style="--c:'+(x==='Filed'?'#22a559':x==='Awaiting Review'?'#d97706':'#6b75e8')+'">'+escHtml(x)+'</span>';
+  const table=(list,admin)=>list.length?'<div class="tw"><table><thead><tr><th>Client</th><th>GSTIN</th><th>Return period</th><th>Return</th><th>'+(admin?'Assigned staff':'Progress')+'</th><th>Status</th>'+(admin?'<th></th>':'<th>Action</th>')+'</tr></thead><tbody>'+list.map(a=>'<tr><td>'+escHtml(a.client_name)+'</td><td>'+escHtml(a.gstin||'—')+'</td><td>'+escHtml(a.return_month)+' '+escHtml(a.financial_year)+'</td><td>'+escHtml(a.return_type.toUpperCase())+'</td><td>'+escHtml(admin?(a.staff_name||a.staff_email):'Your work')+'</td><td>'+(admin?badge(a.task_status):'<select data-task-status="'+escHtml(a.allocation_id)+'">'+statusOptions.map(x=>'<option'+(x===a.task_status?' selected':'')+'>'+x+'</option>').join('')+'</select>')+'</td>'+(admin?'<td><button class="btn no" data-unassign="'+escHtml(a.client_id)+'" data-fy="'+escHtml(a.financial_year)+'" data-month="'+escHtml(a.return_month)+'" data-type="'+escHtml(a.return_type)+'">Unassign</button></td>':'<td><button class="btn" data-upload-task="'+escHtml(a.allocation_id)+'" data-client="'+escHtml(a.client_id)+'" data-return="'+escHtml(a.return_type)+'" data-month="'+escHtml(a.return_month)+'" data-fy="'+escHtml(a.financial_year)+'">Upload filed PDF</button></td>')+'</tr>').join('')+'</tbody></table></div>':'<div class="card"><p>No work has been allocated yet.</p></div>';
+  if(isAdmin){
+   const now=new Date(),fy=fyNow(),mon=FYM[(now.getMonth()+9)%12];
+   const fyOpts=[fyNow(),(Number(fyNow().slice(0,4))-1)+'-'+String(Number(fyNow().slice(0,4))).slice(-2),(Number(fyNow().slice(0,4))+1)+'-'+String(Number(fyNow().slice(0,4))+2).slice(-2)];
+   const staffOpts=users.map(u=>'<option value="'+escHtml(u.user_id)+'">'+escHtml((u.name||u.email)+' · '+u.email)+'</option>').join('');
+   const clientOpts=clients.sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+escHtml(c.id)+'">'+escHtml(c.name)+' · '+escHtml(c.gstin||'')+'</option>').join('');
+   const summary=users.map(u=>{const mine=rows.filter(a=>a.assigned_user_id===u.user_id),open=mine.filter(a=>a.task_status!=='Filed').length;return'<div class="card"><b>'+escHtml(u.name||u.email)+'</b><div class="big">'+open+'</div><small>Open tasks · '+mine.length+' total</small></div>'}).join('');
+   const requestRows=clientRequests.length?clientRequests.map(r=>'<div class="row" style="align-items:center;border-bottom:1px solid var(--bd);padding:10px 0"><div><b>'+escHtml(r.client_name)+'</b><div class="hint">'+escHtml(r.gstin)+' · Requested by '+escHtml(r.requester_name||r.requester_email)+' · '+new Date(r.requested_at).toLocaleString()+'</div><div class="hint">E-invoicing: '+(r.einv?'Yes':'No')+' · Earlier turnover: ₹'+escHtml(r.turnover||0)+' crore</div></div><div><button class="btn p" data-client-approve="'+escHtml(r.request_id)+'">Approve</button><button class="btn no" data-client-reject="'+escHtml(r.request_id)+'">Reject</button></div></div>').join(''):'<p class="hint">No pending client creation requests.</p>';
+   const securityPanel=accessRestricted?'<div class="card"><h2>Client access restrictions are ON</h2><p>Staff can access only their allocated clients and assigned return periods.</p><button class="btn" id="sa-access-toggle">Disable staff-only access</button></div>':'<div class="card"><h2>Client access restrictions are OFF</h2><p>All approved users still have the existing shared-data access. Complete the allocations before enabling staff-only access.</p><button class="btn p" id="sa-access-toggle">Enable staff-only access</button></div>';
+   box.innerHTML='<div class="card"><h2>New client requests ('+clientRequests.length+')</h2><p>Approve a request to create the client in the shared database. Approval does not allocate it to the requesting staff member; allocate it separately below.</p>'+requestRows+'</div>'+securityPanel+'<div class="card"><h2>Staff Allocation</h2><p>Assign a client and return period to one staff member. Choose both returns together or allocate GSTR-1 and GSTR-3B separately.</p><div class="bar"><select id="sa-client">'+clientOpts+'</select><select id="sa-fy">'+fyOpts.map(x=>'<option'+(x===fy?' selected':'')+'>'+x+'</option>').join('')+'</select><select id="sa-month">'+FYM.map(x=>'<option'+(x===mon?' selected':'')+'>'+x+'</option>').join('')+'</select><select id="sa-scope"><option value="both">Both GSTR-1 &amp; GSTR-3B</option><option value="gstr1">GSTR-1 only</option><option value="gstr3b">GSTR-3B only</option></select><select id="sa-user"><option value="">Unassign selected return(s)</option>'+staffOpts+'</select><button class="btn p" id="sa-save">Save allocation</button></div><p class="hint">Reassigning a task moves it to the selected staff member. Staff can update progress from My Work.</p></div><div class="grid" style="margin:16px 0">'+(summary||'<div class="card">No approved staff accounts found.</div>')+'</div><div class="card"><h2>All allocated work</h2>'+table(rows,true)+'</div>';
+   box.querySelectorAll('[data-client-approve],[data-client-reject]').forEach(b=>b.onclick=async()=>{const approve=b.hasAttribute('data-client-approve'),id=approve?b.dataset.clientApprove:b.dataset.clientReject;if(!confirm((approve?'Approve and create':'Reject')+' this client request? The client will not be allocated automatically.'))return;b.disabled=true;try{await sbRpc('staff_review_client_request',{target_request:id,target_approve:approve});toast(approve?'Client created. It is currently unallocated.':'Client request rejected.');await sbPull();await renderStaffWork()}catch(e){toast('Could not process request: '+e.message);b.disabled=false}});
+   $('sa-access-toggle').onclick=async()=>{const enable=!accessRestricted;if(!confirm(enable?'Enable staff-only access? Every staff member will immediately lose access to clients and return periods that are not allocated to them. Make sure all required work has been assigned.':'Disable staff-only access? All approved users will regain access to the shared client data.'))return;try{await sbRpc('staff_set_access_restricted',{target_enabled:enable});toast(enable?'Staff-only access enabled':'Shared access restored');await renderStaffWork()}catch(e){toast('Could not change access mode: '+e.message)}};
+   $('sa-save').onclick=async()=>{const cid=$('sa-client').value,fy=$('sa-fy').value,month=$('sa-month').value,scope=$('sa-scope').value,user=$('sa-user').value||null;if(!cid){toast('Select a client');return}const types=scope==='both'?['gstr1','gstr3b']:[scope];const c=clients.find(x=>x.id===cid);try{await sbRpc('staff_set_allocation',{target_client:cid,target_fy:fy,target_month:month,target_return:scope,target_user:user});if(c)await logAudit('edit',c,fy,month,types.length,(user?'Allocated ':'Unassigned ')+types.join(' and ')+' '+(user?'to '+(users.find(x=>x.user_id===user)?.email||'staff'):'from staff'));toast('Allocation saved');await renderStaffWork()}catch(e){toast('Could not save allocation: '+e.message)}};
+   box.querySelectorAll('[data-unassign]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this staff allocation?'))return;try{await sbRpc('staff_set_allocation',{target_client:b.dataset.unassign,target_fy:b.dataset.fy,target_month:b.dataset.month,target_return:b.dataset.type,target_user:null});toast('Allocation removed');await renderStaffWork()}catch(e){toast(e.message)}});
+  }else{
+   box.innerHTML='<div class="card"><h2>My Work</h2><p>Only clients and return periods allocated to your account appear here. Update progress and upload the filed return PDF from the Action column; the task is then marked Filed.</p></div>'+table(rows,false);
+   box.querySelectorAll('[data-task-status]').forEach(sel=>sel.onchange=async()=>{try{await sbRpc('staff_update_task_status',{target_allocation:sel.dataset.taskStatus,target_status:sel.value});toast('Progress updated')}catch(e){toast('Could not update progress: '+e.message);await renderStaffWork()}});
+   box.querySelectorAll('[data-upload-task]').forEach(b=>b.onclick=async()=>{try{const c=(await DB.all('clients')).find(x=>x.id===b.dataset.client);if(!c)throw new Error('This client is no longer allocated to you');S.client=c.id;S.cur=c;uploadFiledReturn(b.dataset.return,b.dataset.month,b.dataset.fy)}catch(e){toast(e.message)}});
+  }
+ }catch(e){box.innerHTML='<div class="card"><h2>Staff work unavailable</h2><p>'+esc(e.message)+'</p><p class="hint">If this is the first setup, run supabase_staff_allocation.sql in the Supabase SQL Editor.</p></div>'}
+}
+
+function go(n){gr1Label();const waits=[];if((n===10||n===11||n===12)&&!S.admin)n=0;if(n>0&&n!==6&&n!==11&&n!==12&&n!==13&&!S.client){toast('Create a client first. Imports and workings stay locked until a client exists.');n=0;S.showAdd=true}const prev=S.view;S.view=n;if(S.rows.length&&(n===0||prev===3))saveDraft(true);$('v0').hidden=n!==0;$('v1').hidden=n!==1;$('v2').hidden=n!==2;$('res').hidden=n!==3;$('v4').hidden=n!==4;$('v5').hidden=n!==5;$('v6').hidden=n!==6;$('v7').hidden=n!==7;$('v8').hidden=n!==8;$('v9').hidden=n!==9;$('v10').hidden=n!==10;$('v11').hidden=n!==11;$('v12').hidden=n!==12;$('v13').hidden=n!==13;if(n===12)waits.push(renderPracticeControl());if(n===13)waits.push(renderStaffWork());if(n===10||n===11)waits.push(renderAudit(n===11));if(n===1)waits.push(f3bSync());if(n===9)waits.push(sbFiles());if(n===8)waits.push(cumBusy=cumBusy.then(renderCum).catch(x=>toast(x.message)));if(n===7)waits.push(openGr1());if(n===6)renderAbout();if(n===0){waits.push(renderHome());annualAlert()}if(n===4)waits.push(renderLedger(),renderCrs().catch(x=>toast(x.message)));if(n===5)waits.push(renderAnnual());navSync(n);if(n===1){S.ro=false;waits.push(restoreSession().then(()=>autoBase()).then(pullSales).then(applyPrb))}else if(prev===7&&n!==7&&!S.ro)waits.push(restoreSession().then(pullSales))
  document.querySelectorAll('#steps button').forEach(b=>{b.classList.toggle('on',+b.dataset.s===n);b.disabled=b.dataset.s>1?!S.rows.length:(b.dataset.s==1?!S.client:false)});
  if(n===2)dash();$('prog').style.width=Math.min(n,3)*33.34+'%';window.scrollTo({top:0,behavior:'smooth'});return S.navP=Promise.all(waits)}
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(+b.dataset.s)};
@@ -1015,6 +1050,7 @@ function gr1Label(){const c=S.cur,t=c&&c.einv!==false?'Sales & e-invoice recon':
 async function renderHome(){
  if(typeof indexedDB==='undefined'){$('headact').innerHTML='';$('home').innerHTML='<div class="card"><h2>Saving is not available in this browser</h2><p>Please open the tool in Chrome, Edge or Firefox.</p><button class="btn p" id="hnew">Start a reconciliation</button></div>';$('hnew').onclick=()=>openFilingChoice();return}
  const cl=(await DB.all('clients')).sort((a,b)=>a.name.localeCompare(b.name));
+ if(!S.admin&&!cl.length){$('headact').innerHTML='';$('home').innerHTML='<div class="card"><h2>No work allocated yet</h2><p>Ask an Admin to assign a client and return period to your account.</p></div>';return}
  if(S.client&&!cl.find(c=>c.id===S.client))S.client=null;if(!S.client&&cl.length){S.client=cl[0].id;lss('gr_client',S.client)}
  const cur=cl.find(c=>c.id===S.client);S.cur=cur||null;const all=cur?(await DB.all('months')).filter(m=>m.client===S.client):[];
  const fys=[...new Set([...all.map(m=>m.fy),S.fy||fyNow()])].sort();if(!fys.includes(S.fy))S.fy=fys[fys.length-1];lss('gr_fy',S.fy);
@@ -1027,6 +1063,7 @@ async function renderHome(){
  ms.forEach(m=>{if(!m)return;const s=m.sum;T.tx+=s.sales.tx;ad(T.out,s.sales);ad(T.b1,s.b1);ad(T.b2,s.b2);ad(T.net,s.net);ad(T.led,s.led);ad(T.cash,s.cash);T.rcm+=s.cash.rcm||0});
  const n=ms.filter(Boolean).length,cashT=tot(T.cash)+T.rcm;
  $('headact').innerHTML=`<div class="bar"><select id="hc" aria-label="Client">${cl.map(c=>`<option value="${c.id}"${c.id===S.client?' selected':''}>${esc(c.name)}${c.gstin?' · '+esc(c.gstin):''}</option>`).join('')||'<option>No client yet</option>'}</select><select id="hfy" aria-label="Financial year">${fys.map(f=>`<option${f===S.fy?' selected':''}>${f}</option>`).join('')}</select><button class="btn" id="hnc">＋ Client</button><button class="btn" id="hcs"${cur?'':' disabled'}>Client settings</button><button class="btn p" id="hnew"${cur?'':' disabled'}>＋ Start monthly filing</button></div>`;
+ if(!S.admin){$('hcs').hidden=true;$('hnc').hidden=false;$('hnc').textContent='＋ Request client'}
  const bar=`<div id="addc" class="card" hidden style="margin-bottom:16px"><h2>New client</h2><p>Both the client name and the GSTIN are required.</p><label class="f">Client name<input id="cn" style="width:260px;text-align:left"></label><label class="f">GSTIN (15 characters)<input id="cg" maxlength="15" style="width:260px;text-align:left" placeholder="29ABCDE1234F1Z5"></label><label class="f">Is e-invoicing applicable?<select id="cein"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></label><label class="f">Highest turnover in any earlier year since 2017-18 (₹ crore, all GSTINs of the PAN)<input id="cto" type="number" min="0" step="0.01"></label><div class="hint dn" id="ceinw"></div><div class="hint" id="cerr" style="color:#e0653b;min-height:18px"></div><button class="btn p" id="csv">Save client</button></div>`;
  if(!cur){$('home').innerHTML=bar+`<div class="card"><h2>🔒 Create a client to begin</h2><p>Imports and workings stay locked until a client is created and selected. Enter the client name and GSTIN in the form above. Every month you reconcile is then saved here.</p><p><b>Starting in the middle of the year?</b> Create the client first, then click <b>Upload Previous Month 3B Workings</b> and select the final 3B Workings of every month filed so far.</p></div>`;$('addc').hidden=false;wireHome(cl,ms);return}
  const act=(m,i)=>{const r=ms[i];return`<td style="white-space:nowrap">${r?`<button class="btn" data-open="${i}">Open</button>`:''}<button class="btn" data-fin="${i}"${tagRec[i]&&tagRec[i].locked?' disabled title="Locked: unlock first"':''}>Upload 3B Workings</button>${r&&(r.wkFinal||r.wkDraft)?`<button class="btn" data-dl="${i}">Workings</button>`:''}</td>`};
@@ -1203,7 +1240,7 @@ function wireHome(cl,ms){
  $('csv').onclick=async()=>{const nme=$('cn').value.trim(),g=$('cg').value.trim().toUpperCase();if(nme.length<2){$('cerr').textContent='Client name is required';return}const er=gstinErr(g);if(er){$('cerr').textContent=er;return}
   if(!$('cein').value){$('cerr').textContent='Choose whether e-invoicing is applicable';return}
   const cl=await DB.all('clients');if(cl.find(x=>x.gstin===g)){$('cerr').textContent='A client with this GSTIN already exists';return}
-  const c={id:'c'+Date.now().toString(36),name:nme,gstin:g,einv:$('cein').value==='yes',to:+$('cto').value||0};await DB.put('clients',c);logAudit('edit',c,'','',1,'Client added');resetSession();S.client=c.id;lss('gr_client',c.id);S.showAdd=false;toast('Client “'+nme+'” created');renderHome()};
+  const c={id:'c'+Date.now().toString(36),name:nme,gstin:g,einv:$('cein').value==='yes',to:+$('cto').value||0};if(!S.admin){await sbRpc('staff_request_client',{target_client:c});$('addc').hidden=true;$('cn').value='';$('cg').value='';$('cein').value='';$('cto').value='';toast('Client request submitted. It will be created only after Admin approval.');return}await DB.put('clients',c);logAudit('edit',c,'','',1,'Client added');resetSession();S.client=c.id;lss('gr_client',c.id);S.showAdd=false;toast('Client “'+nme+'” created');renderHome()};
  if(S.showAdd)$('addc').hidden=false;
  $('hnew').onclick=()=>openFilingChoice();
  if($('himp'))$('himp').onclick=()=>{if(!S.client)return needClient();$('ffin').click()};
@@ -1425,7 +1462,7 @@ async function exportAudit(au,who,label){const q=v=>'"'+String(v==null?'':v).rep
  await save('GST_Reco_Audit_Log_'+label+'_'+new Date().toISOString().slice(0,10)+'.csv',new TextEncoder().encode(csv))}
 // ================= invoice reversal & reclaim ledger =================
 const perIdx=(fy,mon)=>(parseInt(fy)||0)*12+Math.max(0,mIdx(mon)),invKey=x=>(x.gstin||'')+'|'+nk(x.no)+'|'+(x.doc||'INV'),T4=a=>a.reduce((x,y)=>x+y,0);
-const PT=['Overview','Import data','Dashboard summary','Detailed reconciliation','Reversal & Reclaim Ledger','Annual statement','Help & guide','GSTR-1: Sales & e-invoice reconciliation','Cumulative 2B','Saved portal files','Client audit log','Admin audit log','Practice Control'];
+const PT=['Overview','Import data','Dashboard summary','Detailed reconciliation','Reversal & Reclaim Ledger','Annual statement','Help & guide','GSTR-1: Sales & e-invoice reconciliation','Cumulative 2B','Saved portal files','Client audit log','Admin audit log','Practice Control','Staff Work'];
 async function getEv(cid){try{const r=await DB.get('meta','rrl|'+cid);return r&&r.v||[]}catch(e){return[]}}
 const putEv=(cid,l)=>DB.put('meta',{k:'rrl|'+cid,v:l});
 function addEv(list,events,src){const m=new Map(list.map(e=>[e.id,e]));events.forEach(e=>{e.id=`${e.kind}|${invKey(e)}|${e.fy}|${e.mon}|${e.type||''}`;const o=m.get(e.id);if(o){if(!o.srcs.includes(src))o.srcs.push(src)}else{e.srcs=[src];list.push(e);m.set(e.id,e)}});return list}
@@ -1497,8 +1534,8 @@ function buildLedger(ev){
 const ageB=a=>a==null?'':a<3?'0–3 months':a<6?'3–6 months':a<12?'6–12 months':'12+ months';
 const perL=r=>r?r.mon.slice(0,3)+' '+r.fy:'—';
 async function updateFlags(){try{if(!S.client||typeof indexedDB==='undefined'){$('flagN').hidden=true;return}const n=buildLedger(await ledgerEv(S.client)).flags.filter(f=>f.t==='warn').length;$('flagN').textContent=n;$('flagN').hidden=!n}catch(e){}}
-const PS=['Your GST input tax credit, month by month. Saved to your shared database.','Upload the portal and books files, then run the reconciliation.','Summary of this month’s reconciliation.','Review each invoice and set remarks.','Track temporary and permanent ITC reversals and reclaims.','GSTR-9 summary, tax paid by ITC and cash, and the reversal statement.','What this tool can do, how to use it and what to check.','Books against e-invoices, HSN summary and documents issued. Saved separately for each client.','Every 2B invoice across months, with its ITC state.','Files you uploaded from the GST portal for this client.','Who did what for the selected client.','User access and backup actions. Tick Show client log to add every client’s entries. Admins only.','Practice-wide return filing status, pending breakup and filed return PDFs.'];
-function navSync(n){$('ptitle').textContent=n===9?'Saved portal files':n===10?'Client audit log':n===11?'Admin audit log':PT[n]||'';$('psub').textContent=PS[n]||'';$('headact').hidden=n!==0;$('cchip').hidden=n===0;$('av').textContent=S.cur?S.cur.name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase():'–';document.querySelectorAll('[data-go]').forEach(b=>{const g=+b.dataset.go;b.classList.toggle('on',g===n);b.disabled=(g===2||g===3)?!S.rows.length:(g>=1&&g!==6&&g!==11&&g!==12?!S.client:false)})}
+const PS=['Your GST input tax credit, month by month. Saved to your shared database.','Upload the portal and books files, then run the reconciliation.','Summary of this month’s reconciliation.','Review each invoice and set remarks.','Track temporary and permanent ITC reversals and reclaims.','GSTR-9 summary, tax paid by ITC and cash, and the reversal statement.','What this tool can do, how to use it and what to check.','Books against e-invoices, HSN summary and documents issued. Saved separately for each client.','Every 2B invoice across months, with its ITC state.','Files you uploaded from the GST portal for this client.','Who did what for the selected client.','User access and backup actions. Tick Show client log to add every client’s entries. Admins only.','Practice-wide return filing status, pending breakup and filed return PDFs.','Admins allocate client-period returns; staff see only their own assigned work.'];
+function navSync(n){$('ptitle').textContent=n===9?'Saved portal files':n===10?'Client audit log':n===11?'Admin audit log':n===13?(S.admin?'Staff Allocation':'My Work'):PT[n]||'';$('psub').textContent=PS[n]||'';$('headact').hidden=n!==0;$('cchip').hidden=n===0;$('av').textContent=S.cur?S.cur.name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase():'–';const staffNav=$('navstaff');if(staffNav)staffNav.textContent=S.admin?'▤ Staff Allocation':'▤ My Work';const pcNav=$('navpc');if(pcNav)pcNav.hidden=!S.admin;const auditNav=$('navclientaudit');if(auditNav)auditNav.hidden=!S.admin;document.querySelectorAll('[data-go]').forEach(b=>{const g=+b.dataset.go;b.classList.toggle('on',g===n);b.disabled=(g===2||g===3)?!S.rows.length:(g>=1&&g!==6&&g!==11&&g!==12&&g!==13?!S.client:false)})}
 const ACT={bk:()=>backup(),rs:()=>$('fbk').click()};
 $('side').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.id==='sbset')return openSettings();if(b.dataset.act)return ACT[b.dataset.act]();go(+b.dataset.go)};
 document.querySelector('#top nav').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(+b.dataset.go)};
@@ -2490,13 +2527,13 @@ function sbRequest(msg,v={}){busy(0);sbGate(`<h2>Request access</h2><p>The admin
 
 const sbRpc=(fn,args)=>sbApi('rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})});
 // main admin and approvers only: the database refuses these calls for everyone else
-async function sbAdminButton(){let list,del=[];try{list=await sbRpc('access_requests')}catch(e){console.warn(e);S.admin=false;$('navadm').style.display='none';return}
+async function sbAdminButton(){const wasAdmin=S.admin;let list,del=[];try{list=await sbRpc('access_requests')}catch(e){console.warn(e);S.admin=false;$('navadm').style.display='none';$('navpc').hidden=true;$('navstaff').textContent='▤ My Work';if($('sba'))$('sba').hidden=true;if($('sbd'))$('sbd').hidden=true;return}
  try{del=await sbRpc('client_deletion_requests')}catch(e){console.warn('Client deletion migration is not available yet',e)}
- S.admin=true;$('navadm').style.display='';overdueAlert();
+ S.admin=true;$('navadm').style.display='';$('navpc').hidden=false;$('navstaff').textContent='▤ Staff Allocation';if(!wasAdmin&&S.view===0)renderHome();overdueAlert();
  let b=$('sba');if(!b){b=document.createElement('button');b.id='sba';b.className='btn';b.type='button';b.style.whiteSpace='nowrap';$('sbu').parentNode.insertBefore(b,$('sbu'))}
- const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers();
+ b.hidden=false;const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers();
  let d=$('sbd');if(!d){d=document.createElement('button');d.id='sbd';d.className='btn';d.type='button';d.style.whiteSpace='nowrap';b.parentNode.insertBefore(d,b.nextSibling)}
- d.textContent='🗑 Deletion requests'+(del.length?' ('+del.length+')':'');d.onclick=()=>sbDeletionRequests()}
+ d.hidden=false;d.textContent='🗑 Deletion requests'+(del.length?' ('+del.length+')':'');d.onclick=()=>sbDeletionRequests()}
 async function sbUsers(){let list,boss;try{boss=await sbRpc('is_app_admin')===true;list=await sbRpc('access_requests')}catch(e){toast(e.message);return}
  const ab=(u,cls,attr,label)=>`<button type="button" class="btn${cls}" data-u="${esc(u.user_id)}" ${attr}>${label}</button>`;
  const acts=u=>u.is_admin?'':u.status==='approved'?(boss?(u.is_approver===undefined?'':ab(u,'',`data-ap="${u.is_approver?0:1}"`,u.is_approver?'Remove admin':'Make admin'))+ab(u,' no','data-a="0"','Remove access'):''):u.status==='rejected'&&!boss?'':ab(u,' p','data-a="1"','Approve')+(u.status==='pending'?ab(u,' no','data-a="0"','Reject'):'');
@@ -2621,8 +2658,9 @@ async function uploadFiledReturn(kind,mon,fy){
    const key=mkey(S.client,fy,mon),old=await DB.get('months',key)||{key,client:S.client,fy,mon};
    const filedDocs={...(old.filedDocs||{}),[kind]:{arn,file:fname,path:folder+'/'+fname,uploadedAt:Date.now(),uploadedBy:SB.sess.email}};
    await DB.put('months',{...old,filedDocs,saved:Date.now()});
+   try{const tasks=await sbRpc('staff_list_allocations'),task=tasks.find(a=>a.client_id===S.client&&a.financial_year===fy&&a.return_month===mon&&a.return_type===kind);if(task)await sbRpc('staff_update_task_status',{target_allocation:task.allocation_id,target_status:'Filed'})}catch(e){console.warn('Could not sync filed task status',e)}
    await logAudit('edit',S.cur,fy,mon,1,kind.toUpperCase()+' filed PDF uploaded; ARN '+arn);
-   toast(kind.toUpperCase()+' filed document saved with ARN '+arn);await renderHome();if(S.view===12)await renderPracticeControl();
+   toast(kind.toUpperCase()+' filed document saved with ARN '+arn);await renderHome();if(S.view===12)await renderPracticeControl();if(S.view===13)await renderStaffWork();
   }catch(e){toast('Filed document upload failed: '+e.message)}
  };input.click();
 }
@@ -2656,11 +2694,14 @@ function sbStartDeletionWatch(){
   sbDeletionWatchBusy=true;
   try{
    const changed=await sbRefreshDeletionHidden();
-   if(changed){
-    await sbPull();
-    if(S.client&&SB.hidden.has(S.client)){resetSession();S.client=null;S.cur=null;UM.cid=null;toast('This client is no longer visible because of a deletion request.');await renderHome();go(0)}
+   const scopeChanged=await sbRefreshStaffScope();
+   if(changed||scopeChanged){
+    if(changed)await sbPull();
+    const visible=(await DB.all('clients')).some(c=>c.id===S.client);
+    if(S.client&&!visible){resetSession();S.client=null;S.cur=null;UM.cid=null;toast('Your client allocation or visibility has changed.');go(0)}
+    else {await renderHome();if(S.view===13)await renderStaffWork()}
    }
-   if(S.admin)sbAdminButton();
+   if(S.admin||scopeChanged)sbAdminButton();
   }catch(e){console.warn('Deletion status refresh failed',e)}
   finally{sbDeletionWatchBusy=false}
  },15000);
@@ -2668,10 +2709,49 @@ function sbStartDeletionWatch(){
 // stays on screen until closed
 function sbNote(m,good){$('sbn')&&$('sbn').remove();const d=document.createElement('div');d.id='sbn';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:90;background:'+(good?'#14532d':'#7f1d1d')+';color:#fff;padding:14px 16px;border-radius:10px';d.textContent=m+' ';const b=document.createElement('button');b.className='btn';b.textContent='OK';b.onclick=()=>d.remove();d.appendChild(b);document.body.appendChild(d)}
 const libsReady=new Promise(r=>document.readyState==='loading'?addEventListener('DOMContentLoaded',r):r());
+let sbStaffScopeSig='';
+async function sbEnforceLocalScope(){
+ if(await sbRpc('is_app_approver')===true){sbStaffScopeSig='admin';return;}
+ if(await sbRpc('staff_access_enforced')!==true){sbStaffScopeSig='unrestricted';return;}
+ const allocations=await sbRpc('staff_list_allocations');
+ sbStaffScopeSig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
+ const visible=new Set(Object.keys(SB.revs).filter(k=>k.startsWith('clients|')).map(k=>k.slice(8)));
+ const clientScope=new Set(allocations.map(a=>a.client_id));
+ const monthScope=new Set(allocations.map(a=>a.client_id+'|'+a.financial_year+'|'+String(a.return_month).toLowerCase()));
+ const fyScope=new Set(allocations.map(a=>a.client_id+'|'+a.financial_year));
+ for(const c of await sbPlain.all('clients'))if(!visible.has(c.id))await sbLocalDel('clients',c.id);
+ for(const m of await sbPlain.all('months')){
+  const key=m.client+'|'+m.fy+'|'+String(m.mon).toLowerCase();
+  if(!visible.has(m.client)||!monthScope.has(key))await sbLocalDel('months',m.key);
+ }
+ for(const m of await sbPlain.all('meta')){
+  const p=String(m.k).split('|');let allowed=false;
+  if(m.k==='settings'||m.k==='cmap')allowed=true;
+  else if(p[0]==='f3b'&&p.length>=4)allowed=monthScope.has(p[1]+'|'+p[2]+'|'+String(p[3]).toLowerCase());
+  else if((p[0]==='gz'||p[0]==='g9')&&p.length>=3)allowed=fyScope.has(p[1]+'|'+p[2]);
+  else if(['uid','adj','rrl','crs','ctlIgnored'].includes(p[0])&&p.length>=2)allowed=clientScope.has(p[1]);
+  if(!allowed)await sbLocalDel('meta',m.k);
+ }
+}
+async function sbRefreshStaffScope(){
+ if(await sbRpc('is_app_approver')===true){
+  if(sbStaffScopeSig==='admin')return false;
+  sbStaffScopeSig='admin';await sbPull();return true;
+ }
+ if(await sbRpc('staff_access_enforced')!==true){
+  if(sbStaffScopeSig==='unrestricted')return false;
+  await sbPull();await sbEnforceLocalScope();return true;
+ }
+ const allocations=await sbRpc('staff_list_allocations');
+ const sig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
+ if(sig===sbStaffScopeSig)return false;
+ await sbPull();await sbEnforceLocalScope();
+ return true;
+}
 async function sbEnter(){
  try{sbGate('');busy(1,'Getting shared data…');
   if(await sbApi('rpc/is_app_user',{method:'POST',body:'{}'})!==true){if(Object.keys(SB.revs).length)await sbWipe(true);busy(0);sbGate('<h2>Waiting for approval</h2><p><b>'+esc(SB.sess.email)+'</b> cannot see any data until the admin approves it.</p><p><button class="btn p" id="sbr">Check again</button> <button class="btn" id="sbx">Sign out</button></p>');$('sbr').onclick=()=>sbEnter();$('sbx').onclick=sbOut;return}
-  try{await sbRefreshDeletionHidden()}catch(e){console.warn('Client deletion migration is not installed yet',e);SB.hidden=new Set()}await sbPull();busy(1,'Loading the tool…');await libsReady;busy(0);
+  try{await sbRefreshDeletionHidden()}catch(e){console.warn('Client deletion migration is not installed yet',e);SB.hidden=new Set()}await sbPull();await sbEnforceLocalScope();busy(1,'Loading the tool…');await libsReady;busy(0);
   const all=await sbPending(),items=all.filter(x=>!x.dup),clients=items.filter(x=>x.st==='clients'),months=items.filter(x=>x.st==='months');
   if(!clients.length&&!months.length||sessionStorage.getItem('gr_sb_later'))return sbDone();
   const dups=all.filter(x=>x.dup&&x.st==='clients');
