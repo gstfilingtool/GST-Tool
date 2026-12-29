@@ -39,6 +39,30 @@ as $$
   )
 $$;
 
+-- A staff member may request deletion only for a client assigned to them.
+create or replace function public.request_client_deletion(target_client text)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $
+declare request_id uuid;
+begin
+  if not public.is_app_user() then raise exception 'Approved users only'; end if;
+  if nullif(btrim(target_client), '') is null then raise exception 'Client ID is required'; end if;
+  if not public.staff_can_access_client(target_client) then
+    raise exception 'You can request deletion only for a client allocated to you';
+  end if;
+  if not exists (select 1 from public.records c where c.store = 'clients' and c.key = target_client) then
+    raise exception 'Client not found in the shared database';
+  end if;
+  if exists (select 1 from public.client_deletion_requests r where r.client_id = target_client and r.status = 'pending') then
+    raise exception 'A deletion request is already pending for this client';
+  end if;
+  insert into public.client_deletion_requests (client_id, requested_by)
+  values (target_client, (select auth.uid())) returning id into request_id;
+  return request_id;
+end
+$;
+
 create or replace function public.staff_can_access_month(target_key text)
 returns boolean
 language sql stable security definer set search_path = ''
@@ -227,7 +251,7 @@ grant execute on function public.staff_can_access_client(text),
   public.staff_set_allocation(text,text,text,text,uuid),
   public.staff_update_task_status(uuid,text) to authenticated;
 
--- Restrict filed-return and portal uploads to the GSTINs allocated to the signed-in staff.
+-- Keep the portal bucket private; the app uses authenticated object requests.\nupdate storage.buckets set public = false where id = 'gst-files';\n\n-- Restrict filed-return and portal uploads to the GSTINs allocated to the signed-in staff.
 create or replace function public.staff_can_access_gst_file(object_name text)
 returns boolean
 language sql stable security definer set search_path = ''
