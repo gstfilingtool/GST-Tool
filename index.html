@@ -2700,10 +2700,10 @@ async function sbEnforceLocalScope(){
  if(await sbRpc('is_app_approver')===true)return;
  const visible=new Set(Object.keys(SB.revs).filter(k=>k.startsWith('clients|')).map(k=>k.slice(8)));
  for(const c of await sbPlain.all('clients'))if(!visible.has(c.id))await sbLocalDel('clients',c.id);
- for(const m of await sbPlain.all('months'))if(!visible.has(m.client||String(m.key).split('|')[0]))await sbLocalDel('months',m.key);
+ for(const m of await sbPlain.all('months'))if(!visible.has(m.client||String(m.key).split('|')[0])||!SB.revs['months|'+m.key])await sbLocalDel('months',m.key);
  for(const m of await sbPlain.all('meta')){
-  const p=String(m.k).split('|'),cid=p[0]==='pre'?p[2]:['gz','g9','uid','adj','rrl','crs','ctlIgnored'].includes(p[0])?p[1]:null;
-  if(m.k==='audit'||p[0]==='pre'||(cid&&!visible.has(cid)))await sbLocalDel('meta',m.k);
+  const p=String(m.k).split('|'),id='meta|'+m.k;
+  if(m.k==='audit'||p[0]==='pre'||(!SB.revs[id]&&m.k!=='settings'&&m.k!=='cmap'))await sbLocalDel('meta',m.k);
  }
 }
 async function sbEnter(){
