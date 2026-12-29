@@ -50,7 +50,10 @@ language plpgsql security definer set search_path = ''
 as $$
 declare request_id uuid;
 begin
-  if not public.is_app_user() then raise exception 'Approved users only'; end if;
+  if not exists (
+    select 1 from public.app_users a
+    where a.user_id = (select auth.uid())
+  ) then raise exception 'Approved users only'; end if;
   if nullif(btrim(target_client), '') is null then raise exception 'Client ID is required'; end if;
   if not exists (select 1 from public.records c where c.store = 'clients' and c.key = target_client) then
     raise exception 'Client not found in the shared database';
