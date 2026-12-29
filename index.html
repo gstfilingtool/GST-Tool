@@ -658,7 +658,7 @@ async function renderStaffWork(){
   const statusOptions=['Assigned','In Progress','Awaiting Review','Filed'];
   const escHtml=x=>esc(String(x==null?'':x));
   const badge=x=>'<span class="bd" style="--c:'+(x==='Filed'?'#22a559':x==='Awaiting Review'?'#d97706':'#6b75e8')+'">'+escHtml(x)+'</span>';
-  const table=(list,admin)=>list.length?'<div class="tw"><table><thead><tr><th>Client</th><th>GSTIN</th><th>Return period</th><th>Return</th><th>'+(admin?'Assigned staff':'Progress')+'</th><th>Status</th>'+(admin?'<th></th>':'')+'</tr></thead><tbody>'+list.map(a=>'<tr><td>'+escHtml(a.client_name)+'</td><td>'+escHtml(a.gstin||'—')+'</td><td>'+escHtml(a.return_month)+' '+escHtml(a.financial_year)+'</td><td>'+escHtml(a.return_type.toUpperCase())+'</td><td>'+escHtml(admin?(a.staff_name||a.staff_email):'Your work')+'</td><td>'+(admin?badge(a.task_status):'<select data-task-status="'+escHtml(a.allocation_id)+'">'+statusOptions.map(x=>'<option'+(x===a.task_status?' selected':'')+'>'+x+'</option>').join('')+'</select>')+'</td>'+(admin?'<td><button class="btn no" data-unassign="'+escHtml(a.client_id)+'" data-fy="'+escHtml(a.financial_year)+'" data-month="'+escHtml(a.return_month)+'" data-type="'+escHtml(a.return_type)+'">Unassign</button></td>':'')+'</tr>').join('')+'</tbody></table></div>':'<div class="card"><p>No work has been allocated yet.</p></div>';
+  const table=(list,admin)=>list.length?'<div class="tw"><table><thead><tr><th>Client</th><th>GSTIN</th><th>Return period</th><th>Return</th><th>'+(admin?'Assigned staff':'Progress')+'</th><th>Status</th>'+(admin?'<th></th>':'<th>Action</th>')+'</tr></thead><tbody>'+list.map(a=>'<tr><td>'+escHtml(a.client_name)+'</td><td>'+escHtml(a.gstin||'—')+'</td><td>'+escHtml(a.return_month)+' '+escHtml(a.financial_year)+'</td><td>'+escHtml(a.return_type.toUpperCase())+'</td><td>'+escHtml(admin?(a.staff_name||a.staff_email):'Your work')+'</td><td>'+(admin?badge(a.task_status):'<select data-task-status="'+escHtml(a.allocation_id)+'">'+statusOptions.map(x=>'<option'+(x===a.task_status?' selected':'')+'>'+x+'</option>').join('')+'</select>')+'</td>'+(admin?'<td><button class="btn no" data-unassign="'+escHtml(a.client_id)+'" data-fy="'+escHtml(a.financial_year)+'" data-month="'+escHtml(a.return_month)+'" data-type="'+escHtml(a.return_type)+'">Unassign</button></td>':'<td><button class="btn" data-upload-task="'+escHtml(a.allocation_id)+'" data-client="'+escHtml(a.client_id)+'" data-return="'+escHtml(a.return_type)+'" data-month="'+escHtml(a.return_month)+'" data-fy="'+escHtml(a.financial_year)+'">Upload filed PDF</button></td>')+'</tr>').join('')+'</tbody></table></div>':'<div class="card"><p>No work has been allocated yet.</p></div>';
   if(isAdmin){
    const now=new Date(),fy=fyNow(),mon=FYM[(now.getMonth()+9)%12];
    const fyOpts=[fyNow(),(Number(fyNow().slice(0,4))-1)+'-'+String(Number(fyNow().slice(0,4))).slice(-2),(Number(fyNow().slice(0,4))+1)+'-'+String(Number(fyNow().slice(0,4))+2).slice(-2)];
@@ -671,6 +671,7 @@ async function renderStaffWork(){
   }else{
    box.innerHTML='<div class="card"><h2>My Work</h2><p>Only clients and return periods allocated to your account appear here. Update the progress as you work.</p></div>'+table(rows,false);
    box.querySelectorAll('[data-task-status]').forEach(sel=>sel.onchange=async()=>{try{await sbRpc('staff_update_task_status',{target_allocation:sel.dataset.taskStatus,target_status:sel.value});toast('Progress updated')}catch(e){toast('Could not update progress: '+e.message);await renderStaffWork()}});
+   box.querySelectorAll('[data-upload-task]').forEach(b=>b.onclick=async()=>{try{const c=(await DB.all('clients')).find(x=>x.id===b.dataset.client);if(!c)throw new Error('This client is no longer allocated to you');S.client=c.id;S.cur=c;uploadFiledReturn(b.dataset.return,b.dataset.month,b.dataset.fy)}catch(e){toast(e.message)}});
   }
  }catch(e){box.innerHTML='<div class="card"><h2>Staff work unavailable</h2><p>'+esc(e.message)+'</p><p class="hint">If this is the first setup, run supabase_staff_allocation.sql in the Supabase SQL Editor.</p></div>'}
 }
@@ -2651,7 +2652,7 @@ async function uploadFiledReturn(kind,mon,fy){
    await DB.put('months',{...old,filedDocs,saved:Date.now()});
    try{const tasks=await sbRpc('staff_list_allocations'),task=tasks.find(a=>a.client_id===S.client&&a.financial_year===fy&&a.return_month===mon&&a.return_type===kind);if(task)await sbRpc('staff_update_task_status',{target_allocation:task.allocation_id,target_status:'Filed'})}catch(e){console.warn('Could not sync filed task status',e)}
    await logAudit('edit',S.cur,fy,mon,1,kind.toUpperCase()+' filed PDF uploaded; ARN '+arn);
-   toast(kind.toUpperCase()+' filed document saved with ARN '+arn);await renderHome();if(S.view===12)await renderPracticeControl();
+   toast(kind.toUpperCase()+' filed document saved with ARN '+arn);await renderHome();if(S.view===12)await renderPracticeControl();if(S.view===13)await renderStaffWork();
   }catch(e){toast('Filed document upload failed: '+e.message)}
  };input.click();
 }
