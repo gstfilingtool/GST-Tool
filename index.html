@@ -1016,6 +1016,8 @@ async function renderHome(){
  const cur=cl.find(c=>c.id===S.client);S.cur=cur||null;const all=cur?(await DB.all('months')).filter(m=>m.client===S.client):[];
  const fys=[...new Set([...all.map(m=>m.fy),S.fy||fyNow()])].sort();if(!fys.includes(S.fy))S.fy=fys[fys.length-1];lss('gr_fy',S.fy);
  $('cchip').textContent=cur?cur.name+' · '+S.fy:'';gr1Label();$('hcl').innerHTML=cl.map(c=>`<option value="${esc(c.name)}">${esc(c.gstin||'')}</option>`).join('');uiDir();const allM=await DB.all('months'),tagRec=FYM.map(n=>all.find(m=>m.fy===S.fy&&m.mon===n)||null);
+ const practice=cl.map(c=>({client:c,months:allM.filter(m=>m.client===c.id&&m.fy===S.fy)}));
+ const pstats=practice.reduce((a,x)=>{const g1=x.months.filter(m=>m.filedDocs&&m.filedDocs.gstr1).length,g3=x.months.filter(m=>m.filedDocs&&m.filedDocs.gstr3b).length;a.total++;a.any+=g1>0||g3>0?1:0;a.none+=g1===0&&g3===0?1:0;a.g1+=g1;a.g3+=g3;return a},{total:0,any:0,none:0,g1:0,g3:0});
  const ms=FYM.map(n=>all.find(m=>m.fy===S.fy&&m.mon===n&&m.sum)||null),T={tx:0,out:Z4(),b1:Z4(),b2:Z4(),net:Z4(),led:Z4(),cash:Z4(),rcm:0},ad=(a,o)=>HS.forEach(h=>a[h]+=o[h]);
  ms.forEach(m=>{if(!m)return;const s=m.sum;T.tx+=s.sales.tx;ad(T.out,s.sales);ad(T.b1,s.b1);ad(T.b2,s.b2);ad(T.net,s.net);ad(T.led,s.led);ad(T.cash,s.cash);T.rcm+=s.cash.rcm||0});
  const n=ms.filter(Boolean).length,cashT=tot(T.cash)+T.rcm;
@@ -1048,7 +1050,14 @@ async function renderHome(){
  const pipe=FYM.map((m,i)=>{const r=tagRec[i],g=tagOf(r),late=g==='Pending'&&overdue(S.fy,i),col=late?TCOL.Overdue:g==='Pending'?'#8a93a8':TCOL[g],s=ms[i];return`<div class="pl" style="--c:${col}"><span class="bd">${late?'Overdue':g}</span><div><div class="pt">${m}<small>${s?'Net ITC '+R0(tot(s.sum.net)):''}</small></div><div class="meter"><b style="width:${PC[g]}%;background:${col}"></b></div></div></div>`}).join('');
  const au=(await getAudit()).filter(a=>a.gstin===cur.gstin).slice(-5).reverse(),AC={import:'var(--cy)',delete:'#e5484d',unlock:'#e0a800'};
  const log=au.map(a=>`<div class="lr"><i style="background:${AC[a.type]||'var(--mu)'}"></i><time>${new Date(a.ts).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</time><span>${esc(a.note||a.type)}${a.mon?' · '+esc(a.mon):''}</span></div>`).join('')||'<p>Imports, deletes and unlocks will show here.</p>';
- $('home').innerHTML=bar+`<div class="sym ae">
+ const pRows=practice.map(x=>{const g1=x.months.filter(m=>m.filedDocs&&m.filedDocs.gstr1).length,g3=x.months.filter(m=>m.filedDocs&&m.filedDocs.gstr3b).length;return `<tr><td><b>${esc(x.client.name)}</b><small style="display:block;color:var(--mu)">${esc(x.client.gstin||'')}</small></td><td>${g1}/12</td><td>${g3}/12</td><td>${g1===12&&g3===12?'<span class="bd" style="--c:#22a559">Complete</span>':'<span class="bd" style="--c:#e0a800">Pending</span>'}</td><td>${g1<12?'GSTR-1 '+(12-g1)+' pending · ':''}${g3<12?'GSTR-3B '+(12-g3)+' pending':''}</td><td><button class="btn" data-pclient="${esc(x.client.id)}">Open client</button></td></tr>`}).join('');
+ const practicePanel=`<div class="card s12"><div class="hd"><h2>Practice Control Dashboard</h2><span class="tag2">FY ${esc(S.fy)}</span></div><div class="stats">
+ ${st('▣','Total clients',String(pstats.total),100,'Active clients',1)}
+ ${st('✓','Clients with filed returns',String(pstats.any),ratio(pstats.any,pstats.total),pstats.none+' clients have no filed documents',1)}
+ ${st('1','GSTR-1 filed',String(pstats.g1),ratio(pstats.g1,pstats.total*12),String(pstats.total*12-pstats.g1)+' pending monthly filings',0)}
+ ${st('3','GSTR-3B filed',String(pstats.g3),ratio(pstats.g3,pstats.total*12),String(pstats.total*12-pstats.g3)+' pending monthly filings',0)}
+ </div><div class="tw"><table><thead><tr><th>Client</th><th>GSTR-1 filed</th><th>GSTR-3B filed</th><th>Overall</th><th>Pending breakup</th><th></th></tr></thead><tbody>${pRows||'<tr><td colspan="6">No clients yet</td></tr>'}</tbody></table></div><p class="hint">A return is counted as Filed only after its filed PDF and ARN are saved. Counts are for the selected financial year.</p></div>`;
+ $('home').innerHTML=bar+practicePanel+`<div class="sym ae">
  ${tile('Net ITC','<span class="tag2">FY '+esc(S.fy)+'</span>',`<div class="kv"><div><div class="big">${short(tot(T.net))}</div><small>${R0(tot(T.net))}</small></div>${spark(series(s=>tot(s.net)),'var(--cy)')}</div>`)}
  ${tile('Tax paid by','',`<div class="rings">${ring(itcPc,'var(--cy)','ITC')}${ring(paid?100-itcPc:0,'var(--link)','Cash')}</div>`)}
  ${tile('Output tax','',`<div class="kv"><div><div class="big">${short(tot(T.out))}</div><small>${R0(tot(T.out))}</small></div>${spark(series(s=>tot(s.sales)),'var(--link)')}</div>`)}
@@ -1058,11 +1067,14 @@ async function renderHome(){
  <div class="card s4" id="bars"></div>
  <div class="card s4"><div class="hd"><h2>Filing centre</h2></div><div class="qt"><button class="btn" data-q="g1">File GSTR-1</button><button class="btn" data-q="g3">File GSTR-3B</button><button class="btn" data-q="g9">View GSTR-9</button><button class="btn" data-q="bk">Backup data</button></div></div>
  <div class="card s4"><div class="hd"><h2>Recent activity</h2></div>${log}</div>
- <div class="card s12"><div class="hd"><h2>Month-wise overview</h2><span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><small style="color:var(--mu)">Click a month for tax-head details</small>${tagRec.some(m=>m&&m.locked)?'<button class="btn" type="button" data-unlock-all>🔓 Unlock all</button>':''}</span></div><div class="tw"><table><thead><tr><th>Month</th><th>Status</th><th>Tag</th><th class="n">Output tax</th><th class="n">Net ITC</th><th class="n">Cash paid</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="hint">Months marked Draft use the tool’s own figures. Upload the final workings after filing, and those figures replace them.</div></div>
+ <div class="card s12"><div class="hd"><h2>Filed return documents · ${esc(S.fy)}</h2><small>Upload official filed PDFs and record their ARN</small></div><div class="tw"><table><thead><tr><th>Client</th><th>Month</th><th>GSTR-1</th><th>GSTR-3B</th></tr></thead><tbody>${practice.flatMap(x=>FYM.map(mon=>{const r=x.months.find(m=>m.mon===mon),d=r&&r.filedDocs||{};return `<tr><td>${esc(x.client.name)}</td><td>${mon}</td><td>${d.gstr1?'<span class="bd" style="--c:#22a559">Filed · '+esc(d.gstr1.arn)+'</span> <button class="btn" data-viewdoc="gstr1" data-client="'+esc(x.client.id)+'" data-mon="'+mon+'">View PDF</button>':'<button class="btn" data-filedoc="gstr1" data-client="'+esc(x.client.id)+'" data-mon="'+mon+'">Upload GSTR-1 PDF</button>'}</td><td>${d.gstr3b?'<span class="bd" style="--c:#22a559">Filed · '+esc(d.gstr3b.arn)+'</span> <button class="btn" data-viewdoc="gstr3b" data-client="'+esc(x.client.id)+'" data-mon="'+mon+'">View PDF</button>':'<button class="btn" data-filedoc="gstr3b" data-client="'+esc(x.client.id)+'" data-mon="'+mon+'">Upload GSTR-3B PDF</button>'}</td></tr>`})) .join('')}</tbody></table></div><p class="hint">GSTR-1 PDFs are retained as source documents for the corresponding month's GSTR-3B. GSTR-3B PDFs are retained for future documentation and annual-return work.</p></div><div class="card s12"><div class="hd"><h2>Month-wise overview</h2><span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><small style="color:var(--mu)">Click a month for tax-head details</small>${tagRec.some(m=>m&&m.locked)?'<button class="btn" type="button" data-unlock-all>🔓 Unlock all</button>':''}</span></div><div class="tw"><table><thead><tr><th>Month</th><th>Status</th><th>Tag</th><th class="n">Output tax</th><th class="n">Net ITC</th><th class="n">Cash paid</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="hint">Months marked Draft use the tool’s own figures. Upload the final workings after filing, and those figures replace them.</div></div>
  <div class="card s6"><div class="hd"><h2>${esc(S.fy)} Summary</h2></div><div class="stats">${stats}</div></div>
  ${trackerHtml(cl,allM).replace('card side','card s6')}</div>`;
  drawTrend();drawBars();
  $('home').querySelectorAll('[data-q]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=b.dataset.q;if(q==='hnew'||q==='g3')go(1);else if(q==='g1')go(7);else if(q==='g9')go(5);else ACT[q]()});
+ $('home').querySelectorAll('[data-pclient]').forEach(b=>b.onclick=()=>{resetSession();S.client=b.dataset.pclient;lss('gr_client',S.client);renderHome()});
+ $('home').querySelectorAll('[data-filedoc]').forEach(b=>b.onclick=()=>{resetSession();S.client=b.dataset.client;lss('gr_client',S.client);S.cur=cl.find(c=>c.id===S.client);uploadFiledReturn(b.dataset.filedoc,b.dataset.mon,S.fy)});
+ $('home').querySelectorAll('[data-viewdoc]').forEach(b=>b.onclick=async()=>{const m=allM.find(x=>x.client===b.dataset.client&&x.fy===S.fy&&x.mon===b.dataset.mon),doc=m&&m.filedDocs&&m.filedDocs[b.dataset.viewdoc];await downloadFiledReturn(b.dataset.client,doc)});
  wireHome(cl,ms);updateFlags();navSync(S.view||0)}
 // ---- overview charts ----
 const MET={net:['Net ITC',s=>tot(s.net)],out:['Output tax',s=>tot(s.sales)],cash:['Cash paid',s=>tot(s.cash)+(s.cash.rcm||0)],led:['Ledger debits',s=>tot(s.led)]};
@@ -2504,6 +2516,33 @@ async function sbDeleteClientFiles(gstin,clientId){
  await scan(root,0);
  for(const p of paths)await sbStore('gst-files/'+p,{method:'DELETE'});
  return paths.length;
+}
+async function downloadFiledReturn(clientId,doc){
+ try{const c=(await DB.all('clients')).find(x=>x.id===clientId);if(!c||!doc||!doc.path)throw new Error('Filed document not found');
+  const blob=await(await sbStore('authenticated/gst-files/'+doc.path)).blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=doc.file||'Filed_Return.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+ }catch(e){toast('Could not open filed document: '+e.message)}
+}
+async function uploadFiledReturn(kind,mon,fy){
+ if(!S.cur||!SB.sess){toast('Sign in to Supabase before uploading filed returns');return}
+ const input=document.createElement('input');input.type='file';input.accept='.pdf,application/pdf';input.onchange=async()=>{
+  const file=input.files&&input.files[0];if(!file)return;
+  try{
+   if(!await sbOwns(file,S.cur.gstin)){toast('The PDF GSTIN does not match the selected client');return}
+   let text='';try{text=await pdfText(file)}catch(e){}
+   const arnMatch=text.match(/\b[A-Z0-9]{10,20}\b/g)||[];
+   let arn=arnMatch.find(x=>/^\d{2}[A-Z0-9]{8,18}$/.test(x))||'';
+   arn=prompt('Enter or confirm the ARN for this filed '+kind.toUpperCase()+' return:',arn);
+   if(!arn||!arn.trim()){toast('Upload cancelled: ARN is required');return}
+   arn=arn.trim().toUpperCase();
+   const folder=sbSafe(S.cur.gstin||S.client)+'/Filed Returns/'+sbSafe(fy)+'/'+sbSafe(mon),fname=sbSafe(kind.toUpperCase()+'_'+arn+'_'+file.name);
+   await sbStore('gst-files/'+folder+'/'+fname,{method:'POST',headers:{'x-upsert':'true','Content-Type':'application/pdf'},body:file});
+   const key=mkey(S.client,fy,mon),old=await DB.get('months',key)||{key,client:S.client,fy,mon};
+   const filedDocs={...(old.filedDocs||{}),[kind]:{arn,file:fname,path:folder+'/'+fname,uploadedAt:Date.now(),uploadedBy:SB.sess.email}};
+   await DB.put('months',{...old,filedDocs,saved:Date.now()});
+   await logAudit('edit',S.cur,fy,mon,1,kind.toUpperCase()+' filed PDF uploaded; ARN '+arn);
+   toast(kind.toUpperCase()+' filed document saved with ARN '+arn);await renderHome();
+  }catch(e){toast('Filed document upload failed: '+e.message)}
+ };input.click();
 }
 async function sbFiles(){const box=$('v9'),c=await sbFolder();if(!c){box.innerHTML='<div class="sec">Select a client on the Overview first.</div>';return}
  box.innerHTML='<div class="sec">Getting the file list…</div>';const list=[];
