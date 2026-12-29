@@ -45,7 +45,7 @@ $$;
 create or replace function public.request_client_deletion(target_client text)
 returns uuid
 language plpgsql security definer set search_path = ''
-as $
+as $$
 declare request_id uuid;
 begin
   if not public.is_app_user() then raise exception 'Approved users only'; end if;
@@ -63,7 +63,7 @@ begin
   values (target_client, (select auth.uid())) returning id into request_id;
   return request_id;
 end
-$;
+$$;
 
 create or replace function public.staff_can_access_month(target_key text)
 returns boolean
@@ -263,14 +263,14 @@ grant execute on function public.staff_can_access_client(text),
 create or replace function public.staff_cleanup_deleted_client_allocations()
 returns trigger
 language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if old.store = 'clients' then
     delete from public.staff_allocations where client_id = old.key;
   end if;
   return old;
 end
-$;
+$$;
 
 drop trigger if exists staff_cleanup_client_allocations on public.records;
 create trigger staff_cleanup_client_allocations
@@ -293,7 +293,7 @@ as $$
         and upper(coalesce(c.value::jsonb->>'gstin',''))=upper(split_part(object_name,'/',1))
     )
   )
-$;
+$$;
 
 drop policy if exists staff_gst_files_scope on storage.objects;
 create policy staff_gst_files_scope on storage.objects
