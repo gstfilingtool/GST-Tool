@@ -7,7 +7,7 @@ create table if not exists public.client_deletion_requests (
   client_id text not null,
   requested_by uuid not null references auth.users(id),
   requested_at timestamptz not null default now(),
-  expires_at timestamptz generated always as (requested_at + interval '24 hours') stored,
+  expires_at timestamptz not null default (now() + interval '24 hours'),
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
   reviewed_by uuid references auth.users(id),
   reviewed_at timestamptz,
