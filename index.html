@@ -1289,7 +1289,7 @@ async function deleteClient(cur,mine){
  delModal(`Request deletion of <b>${esc(cur.name)}</b> (${esc(cur.gstin||'no GSTIN')})? The client will disappear from your login immediately. Other users can access it for 24 hours. After that it is hidden from everyone until an Admin or Approver approves or rejects the request. Approval permanently deletes the shared client records.`,cur.name,async()=>{
   await sbRpc('request_client_deletion',{target_client:cur.id});
   SB.hidden.add(cur.id);clearTimeout(ssT);resetSession();S.client=null;S.cur=null;UM.cid=null;$('gr1').dataset.id='';closeDel();closeSettings();
-  toast('Deletion request submitted. Client hidden from your login.');await renderHome();sbAdminButton();
+  toast('Deletion request submitted. Client hidden from your login.');await renderHome();go(0);sbAdminButton();
  })}
 async function preDeleteBackup(cur){const json=await backupJson(),stamp=new Date().toISOString().replace(/[:T]/g,'-').slice(0,19),name='GST_Reco_PRE-DELETE_'+safeN(cur.name)+'_'+stamp+'.json';
  if(S.dir){try{await wr(await sub(S.dir,['PreDelete']),name,json)}catch(e){}}
@@ -2377,7 +2377,8 @@ function sbRequest(msg,v={}){busy(0);sbGate(`<h2>Request access</h2><p>The admin
 
 const sbRpc=(fn,args)=>sbApi('rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})});
 // main admin and approvers only: the database refuses these calls for everyone else
-async function sbAdminButton(){let list,del=[];try{list=await sbRpc('access_requests');del=await sbRpc('client_deletion_requests')}catch(e){console.warn(e);S.admin=false;$('navadm').style.display='none';return}
+async function sbAdminButton(){let list,del=[];try{list=await sbRpc('access_requests')}catch(e){console.warn(e);S.admin=false;$('navadm').style.display='none';return}
+ try{del=await sbRpc('client_deletion_requests')}catch(e){console.warn('Client deletion migration is not available yet',e)}
  S.admin=true;$('navadm').style.display='';
  let b=$('sba');if(!b){b=document.createElement('button');b.id='sba';b.className='btn';b.type='button';b.style.whiteSpace='nowrap';$('sbu').parentNode.insertBefore(b,$('sbu'))}
  const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers();
@@ -2517,7 +2518,7 @@ function sbStartDeletionWatch(){
    const changed=await sbRefreshDeletionHidden();
    if(changed){
     await sbPull();
-    if(S.client&&SB.hidden.has(S.client)){resetSession();S.client=null;S.cur=null;UM.cid=null;toast('This client is no longer visible because of a deletion request.');await renderHome()}
+    if(S.client&&SB.hidden.has(S.client)){resetSession();S.client=null;S.cur=null;UM.cid=null;toast('This client is no longer visible because of a deletion request.');await renderHome();go(0)}
    }
    if(S.admin)sbAdminButton();
   }catch(e){console.warn('Deletion status refresh failed',e)}
@@ -2530,7 +2531,7 @@ const libsReady=new Promise(r=>document.readyState==='loading'?addEventListener(
 async function sbEnter(){
  try{sbGate('');busy(1,'Getting shared data…');
   if(await sbApi('rpc/is_app_user',{method:'POST',body:'{}'})!==true){if(Object.keys(SB.revs).length)await sbWipe(true);busy(0);sbGate('<h2>Waiting for approval</h2><p><b>'+esc(SB.sess.email)+'</b> cannot see any data until the admin approves it.</p><p><button class="btn p" id="sbr">Check again</button> <button class="btn" id="sbx">Sign out</button></p>');$('sbr').onclick=()=>sbEnter();$('sbx').onclick=sbOut;return}
-  await sbRefreshDeletionHidden();await sbPull();busy(1,'Loading the tool…');await libsReady;busy(0);
+  try{await sbRefreshDeletionHidden()}catch(e){console.warn('Client deletion migration is not installed yet',e);SB.hidden=new Set()}await sbPull();busy(1,'Loading the tool…');await libsReady;busy(0);
   const all=await sbPending(),items=all.filter(x=>!x.dup),clients=items.filter(x=>x.st==='clients'),months=items.filter(x=>x.st==='months');
   if(!clients.length&&!months.length||sessionStorage.getItem('gr_sb_later'))return sbDone();
   const dups=all.filter(x=>x.dup&&x.st==='clients');
