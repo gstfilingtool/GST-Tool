@@ -441,3 +441,38 @@ Operational cautions:
 ---
 
 **End of latest authoritative project handover — 29 December 2026.**
+
+
+---
+
+## Latest access correction — 29 December 2026
+
+### Required behaviour
+
+A client-level primary allocation grants the assigned staff member full access to that client's GST records across all financial years and periods:
+- Historical saved client and return data.
+- Current return periods and all existing workings/reconciliation records.
+- Future periods as they are created.
+- Client-related metadata and GST documents, subject to the database access functions.
+
+A monthly substitute remains a period-specific task assignment; it does not replace or remove the primary owner's client-wide access.
+
+### Code correction in `fix/allocated-client-full-data-access`
+
+- Removed the browser-side filtering that treated rows returned by `staff_list_allocations` as the complete list of periods a staff member may access.
+- The browser now treats Supabase Row Level Security (RLS) as the source of truth. `sbPull()` receives only authorised shared records; records no longer authorised by RLS are removed through the existing shared-record refresh process.
+- This prevents a primary owner from losing historical periods merely because those periods do not have a current task-allocation row.
+- Preserved local-only unsynced data so the existing backup/upload flow is not broken.
+- Staff-scope refresh now compares both task allocations and the RLS-visible client list, so a newly allocated client can be detected even when it has no task rows yet.
+- No GST calculations, workbook structures, return data, or Supabase records are changed by this browser-side correction.
+
+### Supabase requirement
+
+The existing `supabase_fix_client_visibility.sql` remains required after `supabase_staff_client_responsibility.sql`. It defines the database-side access rules for primary owners, monthly substitutes and GST-file storage. GitHub changes do not execute this SQL. Confirm whether it has been run in the live Supabase project; if not, run the current file from the approved branch after checking the prerequisite migrations.
+
+### Testing and rollout status
+
+- Source-level replacement was applied to `index.html` on this feature branch.
+- Not yet verified against the live Supabase project or with separate Admin/Staff accounts.
+- Required test: allocate a client with historical saved months to a staff member; confirm they can open the client and every past period, save/open current-period data, and create/open a future period. Confirm another staff member cannot access it. Also verify the primary owner retains access when a monthly substitute is assigned.
+- Do not merge until the PR is reviewed and the user explicitly approves it.
