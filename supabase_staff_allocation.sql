@@ -31,21 +31,21 @@ revoke all on public.staff_allocation_config from public, anon, authenticated;
 create or replace function public.staff_access_enforced()
 returns boolean
 language sql stable security definer set search_path = ''
-as $
+as $$
   select coalesce((select c.access_restricted from public.staff_allocation_config c where c.singleton), false)
-$;
+$$;
 
 create or replace function public.staff_set_access_restricted(target_enabled boolean)
 returns void
 language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if not public.is_app_approver() then raise exception 'Admin only'; end if;
   update public.staff_allocation_config
     set access_restricted=target_enabled, updated_at=now(), updated_by=(select auth.uid())
     where singleton;
 end
-$;
+$$;
 
 create index if not exists staff_allocations_assignee_idx
   on public.staff_allocations (assigned_user_id, financial_year, return_month);
