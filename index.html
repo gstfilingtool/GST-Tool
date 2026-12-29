@@ -2698,12 +2698,23 @@ function sbNote(m,good){$('sbn')&&$('sbn').remove();const d=document.createEleme
 const libsReady=new Promise(r=>document.readyState==='loading'?addEventListener('DOMContentLoaded',r):r());
 async function sbEnforceLocalScope(){
  if(await sbRpc('is_app_approver')===true)return;
+ const allocations=await sbRpc('staff_list_allocations');
  const visible=new Set(Object.keys(SB.revs).filter(k=>k.startsWith('clients|')).map(k=>k.slice(8)));
+ const clientScope=new Set(allocations.map(a=>a.client_id));
+ const monthScope=new Set(allocations.map(a=>a.client_id+'|'+a.financial_year+'|'+String(a.return_month).toLowerCase()));
+ const fyScope=new Set(allocations.map(a=>a.client_id+'|'+a.financial_year));
  for(const c of await sbPlain.all('clients'))if(!visible.has(c.id))await sbLocalDel('clients',c.id);
- for(const m of await sbPlain.all('months'))if(!visible.has(m.client||String(m.key).split('|')[0])||!SB.revs['months|'+m.key])await sbLocalDel('months',m.key);
+ for(const m of await sbPlain.all('months')){
+  const key=m.client+'|'+m.fy+'|'+String(m.mon).toLowerCase();
+  if(!visible.has(m.client)||!monthScope.has(key))await sbLocalDel('months',m.key);
+ }
  for(const m of await sbPlain.all('meta')){
-  const p=String(m.k).split('|'),id='meta|'+m.k;
-  if(m.k==='audit'||p[0]==='pre'||(!SB.revs[id]&&m.k!=='settings'&&m.k!=='cmap'))await sbLocalDel('meta',m.k);
+  const p=String(m.k).split('|');let allowed=false;
+  if(m.k==='settings'||m.k==='cmap')allowed=true;
+  else if(p[0]==='f3b'&&p.length>=4)allowed=monthScope.has(p[1]+'|'+p[2]+'|'+String(p[3]).toLowerCase());
+  else if((p[0]==='gz'||p[0]==='g9')&&p.length>=3)allowed=fyScope.has(p[1]+'|'+p[2]);
+  else if(['uid','adj','rrl','crs','ctlIgnored'].includes(p[0])&&p.length>=2)allowed=clientScope.has(p[1]);
+  if(!allowed)await sbLocalDel('meta',m.k);
  }
 }
 async function sbEnter(){
