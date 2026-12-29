@@ -476,3 +476,11 @@ The existing `supabase_fix_client_visibility.sql` remains required after `supaba
 - Not yet verified against the live Supabase project or with separate Admin/Staff accounts.
 - Required test: allocate a client with historical saved months to a staff member; confirm they can open the client and every past period, save/open current-period data, and create/open a future period. Confirm another staff member cannot access it. Also verify the primary owner retains access when a monthly substitute is assigned.
 - Do not merge until the PR is reviewed and the user explicitly approves it.
+
+
+## My Work pending-only filing windows (December 2026 update)
+- Staff My Work shows only unfiled allocated return tasks whose filing window has opened; future return tasks are hidden.
+- GSTR-1 for a return month appears from the 1st of the following calendar month. If not filed by the 11th, it remains visible as overdue from the 12th.
+- GSTR-3B appears from the 12th of the following month, after the GSTR-1 due date. If not filed by the 20th, it remains visible as overdue from the 21st.
+- A task with status Filed is hidden from the staff My Work list. Admin allocation/management view remains unchanged.
+- This is browser-side display filtering only; no Supabase SQL migration is required. Allocation records and underlying GST data are not deleted or modified.

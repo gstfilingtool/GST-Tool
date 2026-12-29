@@ -662,6 +662,21 @@ async function renderControls(){
 }
 
 
+// Staff My Work shows only returns whose filing window has opened and which are not filed.
+function staffTaskWindowOpen(task,now=new Date()){
+ const fyStart=Number(String(task.financial_year||'').slice(0,4));
+ const returnMonth=FYM.findIndex(m=>m.toLowerCase()===String(task.return_month||'').toLowerCase());
+ if(!Number.isFinite(fyStart)||returnMonth<0)return true; // Keep malformed legacy tasks visible rather than hiding them.
+ const returnYear=returnMonth<=8?fyStart:fyStart+1;
+ const calendarMonth=(returnMonth+3)%12; // FYM starts in April.
+ const filingYear=returnYear+(calendarMonth===11?1:0);
+ const filingMonth=(calendarMonth+1)%12;
+ const kind=String(task.return_type||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const visibleFrom=new Date(filingYear,filingMonth,kind.includes('3b')?12:1);
+ const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ return today>=visibleFrom;
+}
+
 async function renderStaffWork(){
  const box=$('staffwork');box.innerHTML='<div class="card">Loading staff work…</div>';
  try{
@@ -706,7 +721,9 @@ async function renderStaffWork(){
    box.querySelectorAll('[data-client-approve],[data-client-reject]').forEach(b=>b.onclick=async()=>{const approve=b.hasAttribute('data-client-approve'),id=approve?b.dataset.clientApprove:b.dataset.clientReject;if(!confirm((approve?'Approve and create':'Reject')+' this client request? The client will not be allocated automatically.'))return;b.disabled=true;try{await sbRpc('staff_review_client_request',{target_request:id,target_approve:approve});toast(approve?'Client created. It is currently unallocated.':'Client request rejected.');await sbPull();await renderStaffWork()}catch(e){toast('Could not process request: '+e.message);b.disabled=false}});
    $('sa-access-toggle').onclick=async()=>{const enable=!accessRestricted;if(!confirm(enable?'Enable staff-only access? Every staff member will immediately lose access to clients and return periods that are not allocated to them. Make sure all required work has been assigned.':'Disable staff-only access? All approved users will regain access to the shared client data.'))return;try{await sbRpc('staff_set_access_restricted',{target_enabled:enable});toast(enable?'Staff-only access enabled':'Shared access restored');await renderStaffWork()}catch(e){toast('Could not change access mode: '+e.message)}};
   }else{
-   box.innerHTML='<div class="card"><h2>My Work</h2><p>Only clients and return periods allocated to your account appear here. Update progress and upload the filed return PDF from the Action column; the task is then marked Filed.</p></div>'+table(rows,false);
+   const today=new Date();
+   const pendingRows=rows.filter(a=>String(a.task_status||'').toLowerCase()!=='filed'&&staffTaskWindowOpen(a,today));
+   box.innerHTML='<div class="card"><h2>My Work</h2><p>Only pending returns whose filing window has opened are shown. GSTR-1 appears from the 1st of the following month; GSTR-3B appears from the 12th, after the GSTR-1 due date. Unfiled returns remain visible as overdue until marked Filed.</p></div>'+(pendingRows.length?table(pendingRows,false):'<div class="card"><p>No pending work right now. Future returns will appear when their filing window opens.</p></div>');
    box.querySelectorAll('[data-task-status]').forEach(sel=>sel.onchange=async()=>{try{await sbRpc('staff_update_task_status',{target_allocation:sel.dataset.taskStatus,target_status:sel.value});toast('Progress updated')}catch(e){toast('Could not update progress: '+e.message);await renderStaffWork()}});
    box.querySelectorAll('[data-upload-task]').forEach(b=>b.onclick=async()=>{try{const c=(await DB.all('clients')).find(x=>x.id===b.dataset.client);if(!c)throw new Error('This client is no longer allocated to you');S.client=c.id;S.cur=c;uploadFiledReturn(b.dataset.return,b.dataset.month,b.dataset.fy)}catch(e){toast(e.message)}});
   }
