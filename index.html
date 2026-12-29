@@ -2322,7 +2322,7 @@ DB.all=async st=>{
  const rows=await sbPlain.all(st);
  if(st==='clients')return rows.filter(x=>!SB.hidden.has(x.id));
  if(st==='months')return rows.filter(x=>!SB.hidden.has(x.client||String(x.key).split('|')[0]));
- if(st==='meta')return rows.filter(x=>{const p=String(x.k).split('|');return !SB.hidden.has(p[0])&&!SB.hidden.has(p[1])});
+ if(st==='meta')return rows.filter(x=>{const p=String(x.k).split('|');return !SB.hidden.has(p[0])&&!SB.hidden.has(p[1])&&!SB.hidden.has(p[2])});
  return rows;
 };
 DB.put=async(st,v)=>{const k=sbKeyOf(st,v);if(!sbShared(st,k))return sbPlain.put(st,v);
@@ -2408,7 +2408,7 @@ async function sbDeletionRequests(){
   b.disabled=true;
   try{
    const req=list.find(x=>x.request_id===id),local=req&&await sbLocalGet('clients',req.client_id);
-   if(local)await preDeleteBackup(local);
+   if(local){const hidden=SB.hidden;SB.hidden=new Set([...hidden].filter(x=>x!==req.client_id));try{await preDeleteBackup(local)}finally{SB.hidden=hidden}}
    await sbRpc('approve_client_deletion',{target_request:id});
    await sbRefreshDeletionHidden();await sbPull();
    if(S.client===req.client_id){resetSession();S.client=null;S.cur=null;UM.cid=null}
