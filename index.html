@@ -2723,7 +2723,10 @@ async function sbEnforceLocalScope(){
  }
 }
 async function sbRefreshStaffScope(){
- if(await sbRpc('is_app_approver')===true)return false;
+ if(await sbRpc('is_app_approver')===true){
+  if(sbStaffScopeSig==='admin')return false;
+  sbStaffScopeSig='admin';await sbPull();return true;
+ }
  const allocations=await sbRpc('staff_list_allocations');
  const sig=allocations.map(a=>[a.allocation_id,a.client_id,a.financial_year,a.return_month,a.return_type,a.assigned_user_id].join(':')).sort().join('|');
  if(sig===sbStaffScopeSig)return false;
