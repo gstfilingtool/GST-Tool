@@ -33,9 +33,11 @@ create or replace function public.staff_can_access_client(target_client text)
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select public.is_app_approver() or exists (
-    select 1 from public.staff_allocations a
-    where a.client_id = target_client and a.assigned_user_id = (select auth.uid())
+  select public.is_app_user() and (
+    public.is_app_approver() or exists (
+      select 1 from public.staff_allocations a
+      where a.client_id = target_client and a.assigned_user_id = (select auth.uid())
+    )
   )
 $$;
 
@@ -67,12 +69,14 @@ create or replace function public.staff_can_access_month(target_key text)
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select public.is_app_approver() or exists (
-    select 1 from public.staff_allocations a
-    where a.client_id = split_part(target_key, '|', 1)
-      and a.financial_year = split_part(target_key, '|', 2)
-      and lower(a.return_month) = lower(split_part(target_key, '|', 3))
-      and a.assigned_user_id = (select auth.uid())
+  select public.is_app_user() and (
+    public.is_app_approver() or exists (
+      select 1 from public.staff_allocations a
+      where a.client_id = split_part(target_key, '|', 1)
+        and a.financial_year = split_part(target_key, '|', 2)
+        and lower(a.return_month) = lower(split_part(target_key, '|', 3))
+        and a.assigned_user_id = (select auth.uid())
+    )
   )
 $$;
 
@@ -82,6 +86,7 @@ language plpgsql stable security definer set search_path = ''
 as $$
 declare p text[] := string_to_array(target_key, '|');
 begin
+  if not public.is_app_user() then return false; end if;
   if public.is_app_approver() then return true; end if;
   if p[1] in ('settings','cmap') then return true; end if;
   if p[1] = 'f3b' and array_length(p,1) >= 4 then
@@ -107,6 +112,7 @@ returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select case
+    when not public.is_app_user() then false
     when public.is_app_approver() then true
     when target_store = 'clients' then public.staff_can_access_client(target_key)
     when target_store = 'months' then public.staff_can_access_month(target_key)
@@ -120,6 +126,7 @@ returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select case
+    when not public.is_app_user() then false
     when public.is_app_approver() then true
     when target_store = 'months' then public.staff_can_access_month(target_key)
     when target_store = 'meta' then public.staff_can_access_meta(target_key)
@@ -228,6 +235,7 @@ returns void
 language plpgsql security definer set search_path = ''
 as $$
 begin
+  if not public.is_app_user() then raise exception 'Approved users only'; end if;
   if target_status not in ('Assigned','In Progress','Awaiting Review','Filed') then
     raise exception 'Invalid task status'; end if;
   update public.staff_allocations
@@ -274,14 +282,16 @@ create or replace function public.staff_can_access_gst_file(object_name text)
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select public.is_app_approver() or exists (
-    select 1 from public.records c
-    join public.staff_allocations a
-      on a.client_id=c.key and a.assigned_user_id=(select auth.uid())
+  select public.is_app_user() and (
+    public.is_app_approver() or exists (
+      select 1 from public.records c
+      join public.staff_allocations a
+        on a.client_id=c.key and a.assigned_user_id=(select auth.uid())
     where c.store='clients'
-      and upper(coalesce(c.value::jsonb->>'gstin',''))=upper(split_part(object_name,'/',1))
+        and upper(coalesce(c.value::jsonb->>'gstin',''))=upper(split_part(object_name,'/',1))
+    )
   )
-$$;
+$;
 
 drop policy if exists staff_gst_files_scope on storage.objects;
 create policy staff_gst_files_scope on storage.objects
