@@ -1283,18 +1283,14 @@ async function startUnlock(mon){const cur=S.cur;if(!cur)return;const rec=await D
  $('delm').hidden=false;$('delp').innerHTML=`<h2>🔓 Unlock ${mon} ${S.fy}?</h2><p>This month is <b>Filed</b> and read-only. Unlocking lets it be re-imported, edited or deleted. The unlock is recorded in the audit log.</p><label class="sw"><input type="checkbox" id="uk">I understand and want to unlock ${mon}.</label><button class="btn" id="dc">Cancel</button><button class="btn p" id="dn" disabled>Unlock month</button>`;
  $('dc').onclick=closeDel;$('uk').onchange=e=>{$('dn').disabled=!e.target.checked};
  $('dn').onclick=async()=>{$('dn').disabled=true;await DB.put('months',{...rec,locked:false,tag:(rec.sum||rec.snap)?'Reconciled':'Imported',saved:Date.now()});await logAudit('unlock',cur,S.fy,mon,recCount(rec),'Month unlocked (was Filed)');closeDel();toast(mon+' unlocked');renderHome()}}
-// removes the client and everything saved for it; the audit log is kept
+// A client deletion is requested first; Supabase controls the 24-hour visibility window.
 async function deleteClient(cur,mine){
  const lk=mine.filter(m=>m.locked);if(lk.length){toast('Unlock these Filed months first: '+lk.map(m=>m.mon.slice(0,3)+' '+m.fy).join(', '));return}
- delModal(`You are about to delete the client <b>${esc(cur.name)}</b> (${esc(cur.gstin||'no GSTIN')}) completely: ${mine.length} saved month(s) in all years, remarks, reversal ledger entries and settings.`,cur.name,async()=>{
-  await preDeleteBackup(cur);clearTimeout(ssT);resetSession();
-  const now=(await DB.all('months')).filter(m=>m.client===cur.id);if(now.some(m=>m.locked))throw new Error('A month was locked meanwhile. Unlock it first.');
-  for(const m of now)await DB.del('months',m.key);
-  for(const r of await DB.all('meta')){const a=String(r.k).replace(/^pre\|[a-z]+\|/,'').split('|');if(a[1]===cur.id||a[0]===cur.id)await DB.del('meta',r.k)}
-  await DB.del('clients',cur.id);
-  await logAudit('delete',cur,'','',mine.length,'Client deleted · safety backup downloaded');
-  try{['gstRecon.v1.'+cur.id,'gr_sync_'+cur.id,'gr_client'].forEach(k=>localStorage.removeItem(k))}catch(e){}
-  S.client=null;S.cur=null;UM.cid=null;$('gr1').dataset.id='';autoBackup();closeDel();closeSettings();toast('Client “'+cur.name+'” deleted');go(0)})}
+ delModal(`Request deletion of <b>${esc(cur.name)}</b> (${esc(cur.gstin||'no GSTIN')})? The client will disappear from your login immediately. Other users can access it for 24 hours. After that it is hidden from everyone until an Admin or Approver approves or rejects the request. Approval permanently deletes the shared client records.`,cur.name,async()=>{
+  await sbRpc('request_client_deletion',{target_client:cur.id});
+  SB.hidden.add(cur.id);clearTimeout(ssT);resetSession();S.client=null;S.cur=null;UM.cid=null;$('gr1').dataset.id='';closeDel();closeSettings();
+  toast('Deletion request submitted. Client hidden from your login.');await renderHome();sbAdminButton();
+ })}
 async function preDeleteBackup(cur){const json=await backupJson(),stamp=new Date().toISOString().replace(/[:T]/g,'-').slice(0,19),name='GST_Reco_PRE-DELETE_'+safeN(cur.name)+'_'+stamp+'.json';
  if(S.dir){try{await wr(await sub(S.dir,['PreDelete']),name,json)}catch(e){}}
  await save(name,new TextEncoder().encode(json))}
@@ -2315,7 +2311,20 @@ async function sbSave(st,k,text){
  await sbStale()}
 const sbInTurn=(id,fn)=>{const p=(SB.queue[id]||Promise.resolve()).then(fn,fn);SB.queue[id]=p.catch(()=>{});return p};
 const sbFail=e=>{if(!SB.stop)toast('NOT saved. '+(e instanceof TypeError?'No internet connection.':e.message));throw e};
-const sbPlain={put:DB.put,del:DB.del};
+const sbPlain={put:DB.put,del:DB.del,all:DB.all};
+SB.hidden=new Set();
+async function sbRefreshDeletionHidden(){
+ const ids=await sbRpc('client_deletion_hidden'),next=new Set(Array.isArray(ids)?ids:[]);
+ const changed=next.size!==SB.hidden.size||[...next].some(id=>!SB.hidden.has(id));
+ SB.hidden=next;return changed;
+}
+DB.all=async st=>{
+ const rows=await sbPlain.all(st);
+ if(st==='clients')return rows.filter(x=>!SB.hidden.has(x.id));
+ if(st==='months')return rows.filter(x=>!SB.hidden.has(x.client||String(x.key).split('|')[0]));
+ if(st==='meta')return rows.filter(x=>{const p=String(x.k).split('|');return !SB.hidden.has(p[0])&&!SB.hidden.has(p[1])});
+ return rows;
+};
 DB.put=async(st,v)=>{const k=sbKeyOf(st,v);if(!sbShared(st,k))return sbPlain.put(st,v);
  const text=sbEnc(v),copy=sbDec(text);await sbReady;
  return sbInTurn(sbId(st,k),async()=>{try{
@@ -2368,10 +2377,12 @@ function sbRequest(msg,v={}){busy(0);sbGate(`<h2>Request access</h2><p>The admin
 
 const sbRpc=(fn,args)=>sbApi('rpc/'+fn,{method:'POST',body:JSON.stringify(args||{})});
 // main admin and approvers only: the database refuses these calls for everyone else
-async function sbAdminButton(){let list;try{list=await sbRpc('access_requests')}catch(e){console.warn(e);S.admin=false;$('navadm').style.display='none';return}
+async function sbAdminButton(){let list,del=[];try{list=await sbRpc('access_requests');del=await sbRpc('client_deletion_requests')}catch(e){console.warn(e);S.admin=false;$('navadm').style.display='none';return}
  S.admin=true;$('navadm').style.display='';
  let b=$('sba');if(!b){b=document.createElement('button');b.id='sba';b.className='btn';b.type='button';b.style.whiteSpace='nowrap';$('sbu').parentNode.insertBefore(b,$('sbu'))}
- const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers()}
+ const n=list.filter(u=>u.status==='pending').length;b.textContent='👤 Users'+(n?' ('+n+' waiting)':'');b.onclick=()=>sbUsers();
+ let d=$('sbd');if(!d){d=document.createElement('button');d.id='sbd';d.className='btn';d.type='button';d.style.whiteSpace='nowrap';b.parentNode.insertBefore(d,b.nextSibling)}
+ d.textContent='🗑 Deletion requests'+(del.length?' ('+del.length+')':'');d.onclick=()=>sbDeletionRequests()}
 async function sbUsers(){let list,boss;try{boss=await sbRpc('is_app_admin')===true;list=await sbRpc('access_requests')}catch(e){toast(e.message);return}
  const ab=(u,cls,attr,label)=>`<button type="button" class="btn${cls}" data-u="${esc(u.user_id)}" ${attr}>${label}</button>`;
  const acts=u=>u.is_admin?'':u.status==='approved'?(boss?(u.is_approver===undefined?'':ab(u,'',`data-ap="${u.is_approver?0:1}"`,u.is_approver?'Remove admin':'Make admin'))+ab(u,' no','data-a="0"','Remove access'):''):u.status==='rejected'&&!boss?'':ab(u,' p','data-a="1"','Approve')+(u.status==='pending'?ab(u,' no','data-a="0"','Reject'):'');
@@ -2385,6 +2396,32 @@ async function sbUsers(){let list,boss;try{boss=await sbRpc('is_app_admin')===tr
    try{await sbRpc('set_approver',{target:u.user_id,allow:on});logAudit(on?'edit':'delete',null,'','',1,(on?'Admin rights given to ':'Admin rights removed from ')+u.email)}catch(e){toast(e.message)}return sbUsers()}
   if(!confirm((ok?'Approve ':'Refuse access to ')+u.email+'?'+(ok?' They will see all clients.':'')))return;
   try{await sbRpc('set_access',{target:u.user_id,allow:ok});logAudit(!ok&&u.status==='approved'?'delete':'edit',null,'','',1,(ok?'Access approved: ':u.status==='approved'?'Access removed: ':'Access request rejected: ')+u.email)}catch(e){toast(e.message)}sbUsers()})}
+
+// Main Admins and appointed Approvers review client deletion requests here.
+async function sbDeletionRequests(){
+ let list;try{list=await sbRpc('client_deletion_requests')}catch(e){toast(e.message);return}
+ const rows=list.length?list.map(r=>`<li style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)"><div><b>${esc(r.client_name||r.client_id)}</b><small style="display:block">${esc(r.gstin||'No GSTIN')} · Requested by ${esc(r.requester_email||'Unknown')}<br>Requested: ${new Date(r.requested_at).toLocaleString()} · 24-hour visibility ends: ${new Date(r.expires_at).toLocaleString()}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn p" data-del-approve="${esc(r.request_id)}">Approve &amp; delete</button><button class="btn no" data-del-reject="${esc(r.request_id)}">Reject</button></div></li>`).join(''):'<p class="ue">No pending client deletion requests.</p>';
+ sbGate(`<div class="usr"><header><div><h2>Client deletion requests</h2><p>Only Main Admins and appointed Approvers can review these requests.</p></div><button type="button" class="btn" id="sbdclose">Close</button></header><ul style="list-style:none;padding:0;margin:0">${rows}</ul></div>`);
+ $('sbdclose').onclick=()=>{sbUngate();sbAdminButton()};
+ $('gate').querySelectorAll('[data-del-approve]').forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.delApprove;if(!confirm('Permanently delete this client and its shared database records? This cannot be undone.'))return;
+  b.disabled=true;
+  try{
+   const req=list.find(x=>x.request_id===id),local=req&&await sbLocalGet('clients',req.client_id);
+   if(local)await preDeleteBackup(local);
+   await sbRpc('approve_client_deletion',{target_request:id});
+   await sbRefreshDeletionHidden();await sbPull();
+   if(S.client===req.client_id){resetSession();S.client=null;S.cur=null;UM.cid=null}
+   toast('Client deletion approved. Shared records deleted.');await renderHome();sbDeletionRequests();
+  }catch(e){toast('Approval failed: '+e.message);sbDeletionRequests()}
+ });
+ $('gate').querySelectorAll('[data-del-reject]').forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.delReject;if(!confirm('Reject this client deletion request and restore the client for everyone?'))return;
+  b.disabled=true;
+  try{await sbRpc('reject_client_deletion',{target_request:id});await sbRefreshDeletionHidden();await sbPull();toast('Request rejected. Client visibility restored.');await renderHome();sbDeletionRequests()}
+  catch(e){toast('Rejection failed: '+e.message);sbDeletionRequests()}
+ });
+}
 
 // always-available upload of anything that is only in this browser
 let sbStT=null;
@@ -2447,16 +2484,33 @@ async function sbWipe(all){for(const id of Object.keys(SB.revs)){const i=id.inde
 async function sbOut(){SB.stop=true;if(confirm('Also erase the database copy stored in this browser? Choose OK on a shared computer.'))await sbWipe(false);localStorage.removeItem('gr_sb');location.reload()}
 function sbDone(){sbUngate();busy(0);sbOpen();
  let b=$('sbu');if(!b){b=document.createElement('button');b.id='sbu';b.className='btn';b.type='button';b.style.whiteSpace='nowrap';$('bkp').parentNode.insertBefore(b,$('bkp'))}
- b.textContent='☁ Sign out';sbAdminButton();sbStatusSoon();sbName();b.title='Signed in as '+SB.sess.email;b.onclick=()=>{if(confirm('Sign out '+SB.sess.email+'?'))sbOut()};
+ b.textContent='☁ Sign out';sbAdminButton();sbStatusSoon();sbName();sbStartDeletionWatch();b.title='Signed in as '+SB.sess.email;b.onclick=()=>{if(confirm('Sign out '+SB.sess.email+'?'))sbOut()};
  UM.cid=null;initCmaps().then(()=>go(0));
  const m=sessionStorage.getItem('gr_sb_msg');if(m){sessionStorage.removeItem('gr_sb_msg');sbNote(m)}}
+let sbDeletionWatch=null,sbDeletionWatchBusy=false;
+function sbStartDeletionWatch(){
+ if(sbDeletionWatch)clearInterval(sbDeletionWatch);
+ sbDeletionWatch=setInterval(async()=>{
+  if(sbDeletionWatchBusy||!SB.sess||!$('gate').hidden||!$('busy').hidden)return;
+  sbDeletionWatchBusy=true;
+  try{
+   const changed=await sbRefreshDeletionHidden();
+   if(changed){
+    await sbPull();
+    if(S.client&&SB.hidden.has(S.client)){resetSession();S.client=null;S.cur=null;UM.cid=null;toast('This client is no longer visible because of a deletion request.');await renderHome()}
+   }
+   if(S.admin)sbAdminButton();
+  }catch(e){console.warn('Deletion status refresh failed',e)}
+  finally{sbDeletionWatchBusy=false}
+ },15000);
+}
 // stays on screen until closed
 function sbNote(m,good){$('sbn')&&$('sbn').remove();const d=document.createElement('div');d.id='sbn';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:90;background:'+(good?'#14532d':'#7f1d1d')+';color:#fff;padding:14px 16px;border-radius:10px';d.textContent=m+' ';const b=document.createElement('button');b.className='btn';b.textContent='OK';b.onclick=()=>d.remove();d.appendChild(b);document.body.appendChild(d)}
 const libsReady=new Promise(r=>document.readyState==='loading'?addEventListener('DOMContentLoaded',r):r());
 async function sbEnter(){
  try{sbGate('');busy(1,'Getting shared data…');
   if(await sbApi('rpc/is_app_user',{method:'POST',body:'{}'})!==true){if(Object.keys(SB.revs).length)await sbWipe(true);busy(0);sbGate('<h2>Waiting for approval</h2><p><b>'+esc(SB.sess.email)+'</b> cannot see any data until the admin approves it.</p><p><button class="btn p" id="sbr">Check again</button> <button class="btn" id="sbx">Sign out</button></p>');$('sbr').onclick=()=>sbEnter();$('sbx').onclick=sbOut;return}
-  await sbPull();busy(1,'Loading the tool…');await libsReady;busy(0);
+  await sbRefreshDeletionHidden();await sbPull();busy(1,'Loading the tool…');await libsReady;busy(0);
   const all=await sbPending(),items=all.filter(x=>!x.dup),clients=items.filter(x=>x.st==='clients'),months=items.filter(x=>x.st==='months');
   if(!clients.length&&!months.length||sessionStorage.getItem('gr_sb_later'))return sbDone();
   const dups=all.filter(x=>x.dup&&x.st==='clients');
