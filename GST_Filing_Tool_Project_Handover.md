@@ -266,7 +266,7 @@ General safeguards:
 - Feature branch: `staff-wise-work-allocation` (not merged to production).
 - New sidebar workspace: **Staff Allocation** for Admins; **My Work** for staff.
 - Admins/Approvers can assign both GSTR-1 and GSTR-3B together or assign either return separately, by client and financial-year/return-month. They can reassign or unassign work and view staff workload.
-- Staff see only their own assigned tasks and can update progress: Assigned, In Progress, Awaiting Review, or Filed.
+- Staff see only their own assigned tasks and can update progress: Assigned, In Progress, Awaiting Review, or Filed. Staff can upload the filed GSTR-1/GSTR-3B PDF directly from My Work; a successful upload automatically marks that allocation Filed.
 - The app uses a dedicated `public.staff_allocations` table and RPC functions rather than storing assignments in the general `records` metadata store.
 - New migration: `supabase_staff_allocation.sql`. Run it in Supabase SQL Editor **after** `supabase_approval.sql`, `supabase_approvers.sql`, and `supabase_client_deletion.sql`.
 - The migration adds restrictive RLS policies for shared client/month/meta records and the private `gst-files` Storage bucket. Staff can read only clients assigned to them, their assigned client-period data, and files belonging to those clients. It also limits staff deletion requests to clients allocated to them.
