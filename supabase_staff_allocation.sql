@@ -17,6 +17,36 @@ create table if not exists public.staff_allocations (
   unique (client_id, financial_year, return_month, return_type)
 );
 
+create table if not exists public.staff_allocation_config (
+  singleton boolean primary key default true check (singleton),
+  access_restricted boolean not null default false,
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users(id)
+);
+insert into public.staff_allocation_config (singleton, access_restricted)
+values (true, false) on conflict (singleton) do nothing;
+alter table public.staff_allocation_config enable row level security;
+revoke all on public.staff_allocation_config from public, anon, authenticated;
+
+create or replace function public.staff_access_enforced()
+returns boolean
+language sql stable security definer set search_path = ''
+as $
+  select coalesce((select c.access_restricted from public.staff_allocation_config c where c.singleton), false)
+$;
+
+create or replace function public.staff_set_access_restricted(target_enabled boolean)
+returns void
+language plpgsql security definer set search_path = ''
+as $
+begin
+  if not public.is_app_approver() then raise exception 'Admin only'; end if;
+  update public.staff_allocation_config
+    set access_restricted=target_enabled, updated_at=now(), updated_by=(select auth.uid())
+    where singleton;
+end
+$;
+
 create index if not exists staff_allocations_assignee_idx
   on public.staff_allocations (assigned_user_id, financial_year, return_month);
 create index if not exists staff_allocations_client_period_idx
@@ -34,7 +64,7 @@ returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select public.is_app_user() and (
-    public.is_app_approver() or exists (
+    public.is_app_approver() or not public.staff_access_enforced() or exists (
       select 1 from public.staff_allocations a
       where a.client_id = target_client and a.assigned_user_id = (select auth.uid())
     )
@@ -70,7 +100,7 @@ returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select public.is_app_user() and (
-    public.is_app_approver() or exists (
+    public.is_app_approver() or not public.staff_access_enforced() or exists (
       select 1 from public.staff_allocations a
       where a.client_id = split_part(target_key, '|', 1)
         and a.financial_year = split_part(target_key, '|', 2)
@@ -88,6 +118,7 @@ declare p text[] := string_to_array(target_key, '|');
 begin
   if not public.is_app_user() then return false; end if;
   if public.is_app_approver() then return true; end if;
+  if not public.staff_access_enforced() then return true; end if;
   if p[1] in ('settings','cmap') then return true; end if;
   if p[1] = 'f3b' and array_length(p,1) >= 4 then
     return public.staff_can_access_month(p[2] || '|' || p[3] || '|' || p[4]);
@@ -114,6 +145,7 @@ as $$
   select case
     when not public.is_app_user() then false
     when public.is_app_approver() then true
+    when not public.staff_access_enforced() then true
     when target_store = 'clients' then public.staff_can_access_client(target_key)
     when target_store = 'months' then public.staff_can_access_month(target_key)
     when target_store = 'meta' then public.staff_can_access_meta(target_key)
@@ -128,6 +160,7 @@ as $$
   select case
     when not public.is_app_user() then false
     when public.is_app_approver() then true
+    when not public.staff_access_enforced() then true
     when target_store = 'months' then public.staff_can_access_month(target_key)
     when target_store = 'meta' then public.staff_can_access_meta(target_key)
     else false
@@ -267,13 +300,15 @@ revoke execute on function public.staff_can_access_client(text),
   public.staff_can_read_record(text,text), public.staff_can_write_record(text,text),
   public.staff_list_allocations(), public.staff_list_users(),
   public.staff_set_allocation(text,text,text,text,uuid),
-  public.staff_update_task_status(uuid,text) from public, anon;
+  public.staff_update_task_status(uuid,text), public.staff_access_enforced(),
+  public.staff_set_access_restricted(boolean) from public, anon;
 grant execute on function public.staff_can_access_client(text),
   public.staff_can_access_month(text), public.staff_can_access_meta(text),
   public.staff_can_read_record(text,text), public.staff_can_write_record(text,text),
   public.staff_list_allocations(), public.staff_list_users(),
   public.staff_set_allocation(text,text,text,text,uuid),
-  public.staff_update_task_status(uuid,text) to authenticated;
+  public.staff_update_task_status(uuid,text), public.staff_access_enforced(),
+  public.staff_set_access_restricted(boolean) to authenticated;
 
 -- Remove obsolete allocations when an Admin approves deletion of a client.
 create or replace function public.staff_cleanup_deleted_client_allocations()
@@ -302,7 +337,7 @@ returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select public.is_app_user() and (
-    public.is_app_approver() or exists (
+    public.is_app_approver() or not public.staff_access_enforced() or exists (
       select 1 from public.records c
       join public.staff_allocations a
         on a.client_id=c.key and a.assigned_user_id=(select auth.uid())
